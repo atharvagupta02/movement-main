@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import CreateEmployeeForm from "./CreateEmployeeForm";
 import { isEmployeeAdmin, getAdminRole } from "../utils/adminCheck";
-import { canFeedData } from "../utils/roleCheck";
+import { canFeedData, getUserRole, ROLES } from "../utils/roleCheck";
 
 const pd = (e) => e?.personalDetails || {};
 const qrValue = (e) => `${window.location.origin}/EmployeeDetails/${e._id}`;
@@ -150,6 +150,14 @@ const AllEmployee = () => {
 
   const isAdmin = useMemo(() => isEmployeeAdmin(me), [me]);
 
+  const isStaff = useMemo(() => getUserRole(me) === ROLES.EMPLOYEE, [me]);
+  const canManagePatientAssignment = useMemo(
+    () =>
+      getUserRole(me) === ROLES.SUPERADMIN ||
+      getUserRole(me) === ROLES.FOUNDER ||
+      getUserRole(me) === ROLES.EMPLOYEE,
+    [me],
+  );
   const getToken = () =>
     localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
 
@@ -211,7 +219,7 @@ const AllEmployee = () => {
   };
 
   const fetchPatientsForAssignment = async () => {
-    if (!isAdmin) return;
+    if (!isAdmin && !isStaff) return;
 
     try {
       setAssignError("");
@@ -242,10 +250,17 @@ const AllEmployee = () => {
     }
   };
 
-  const openAssignModal = async (employee) => {
-    if (!isAdmin) return;
+  const openAssignModal = async (employee = null) => {
+    if (!canManagePatientAssignment) return;
 
-    setSelectedEmployee(employee);
+    const employeeToAssign = isStaff ? me : employee;
+
+    if (!employeeToAssign?._id) {
+      setAssignError("Employee not found");
+      return;
+    }
+
+    setSelectedEmployee(employeeToAssign);
     setSelectedPatientIds([]);
     setPatientSearch("");
     setAssignError("");
@@ -304,9 +319,14 @@ const AllEmployee = () => {
   };
 
   const assignPatientsToEmployee = async () => {
-    if (!isAdmin) return;
+    if (!canManagePatientAssignment) return;
 
-    if (!selectedEmployee?._id) {
+    if (!selectedPatientIds.length) {
+      setAssignError("Please select one patient");
+      return;
+    }
+
+    if (!isStaff && !selectedEmployee?._id) {
       setAssignError("Employee not found");
       return;
     }
@@ -337,7 +357,8 @@ const AllEmployee = () => {
           },
           body: JSON.stringify({
             patientId: selectedPatientIds[0],
-            employeeIds: [selectedEmployee._id],
+            employeeIds:
+              isStaff && !isAdmin ? [me._id] : [selectedEmployee._id],
           }),
         },
       );
@@ -351,7 +372,11 @@ const AllEmployee = () => {
       closeAssignModal();
 
       setToast(
-        `Patient assigned to ${pd(selectedEmployee).fullName || "employee"}`,
+        isStaff
+          ? "Patient assigned successfully"
+          : `Patient assigned to ${
+              pd(selectedEmployee).fullName || "employee"
+            }`,
       );
 
       setTimeout(() => {
@@ -513,18 +538,176 @@ const AllEmployee = () => {
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-md p-6 pt-20 text-center">
-        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-slate-100 text-slate-500">
-          <Icon d={ICONS.lock} className="h-8 w-8" />
+      <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Staff
+          </h2>
+
+          <p className="mt-0.5 text-sm text-slate-500">
+            Assign patients to yourself.
+          </p>
         </div>
 
-        <h2 className="mt-5 text-xl font-bold text-slate-800">
-          Admin access only
-        </h2>
+        {isStaff && (
+          <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Assign Patient
+                </h3>
 
-        <p className="mt-1.5 text-sm text-slate-500">
-          You are not authorized to view this page.
-        </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Select a patient to assign to yourself.
+                </p>
+              </div>
+
+              <button
+                onClick={() => openAssignModal(me)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B4BAA] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#093d8c]"
+              >
+                <Icon d={ICONS.plus} className="h-4 w-4" />
+                Assign Patient
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showAssignModal && selectedEmployee && (
+          <div
+            className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+            onClick={closeAssignModal}
+          >
+            <div
+              className="w-full max-w-lg rounded-2xl bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Assign Patient
+                  </h3>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    Select a patient to assign to yourself.
+                  </p>
+                </div>
+
+                <button
+                  onClick={closeAssignModal}
+                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                >
+                  <Icon d={ICONS.close} />
+                </button>
+              </div>
+
+              <div className="p-5">
+                <input
+                  type="text"
+                  value={patientSearch}
+                  onChange={(e) => setPatientSearch(e.target.value)}
+                  placeholder="Search patient by name, ID or phone"
+                  className="mb-4 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-[#0B4BAA] focus:bg-white focus:ring-4 focus:ring-[#00C2CB]/20"
+                />
+
+                <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200">
+                  {filteredPatients.map((patient) => {
+                    const patientId = patient?._id;
+                    const selected = selectedPatientIds.includes(patientId);
+
+                    return (
+                      <button
+                        type="button"
+                        key={patientId}
+                        onClick={() => {
+                          setSelectedPatientIds(selected ? [] : [patientId]);
+                        }}
+                        className={`flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left transition last:border-b-0 ${
+                          selected
+                            ? "bg-[#E6F9FA]"
+                            : "bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            {getPatientName(patient)}
+                          </p>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            ID: {getPatientId(patient)}
+                          </p>
+
+                          {getPatientPhone(patient) && (
+                            <p className="text-xs text-slate-400">
+                              {getPatientPhone(patient)}
+                            </p>
+                          )}
+                        </div>
+
+                        <div
+                          className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${
+                            selected
+                              ? "border-[#0B4BAA] bg-[#0B4BAA] text-white"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {selected && (
+                            <span className="text-xs font-bold">✓</span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {patients.length === 0 && (
+                    <div className="px-4 py-8 text-center text-sm text-slate-500">
+                      No patients found.
+                    </div>
+                  )}
+
+                  {patients.length > 0 && filteredPatients.length === 0 && (
+                    <div className="px-4 py-8 text-center text-sm text-slate-500">
+                      No matching patient found.
+                    </div>
+                  )}
+                </div>
+
+                {assignError && (
+                  <div className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200">
+                    {assignError}
+                  </div>
+                )}
+
+                <div className="mt-5 flex items-center justify-between gap-3">
+                  <p className="text-xs text-slate-500">
+                    {selectedPatientIds.length} patient selected
+                  </p>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={closeAssignModal}
+                      className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={assignPatientsToEmployee}
+                      disabled={
+                        assignLoading || selectedPatientIds.length !== 1
+                      }
+                      className="rounded-xl bg-[#0B4BAA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#093d8c] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {assignLoading ? "Assigning..." : "Assign Patient"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

@@ -9,6 +9,8 @@ import Employee from "../models/employeeModels.js";
 
 const ADMIN_ROLES = ["superadmin", "founder", "cofounder"];
 
+const DOCTOR_MANAGEMENT_ROLES = ["superadmin", "founder"];
+
 const generatePatientCode = async () => {
   const year = new Date().getFullYear();
 
@@ -211,6 +213,11 @@ const getPatientById = async (req, res) => {
       { path: "attendance" },
       { path: "billing" },
       { path: "treatment" },
+      {
+        path: "doctorAssigned",
+        select:
+          "personalDetails.fullName personalDetails.qualification personalDetails.employeePost personalDetails.status",
+      },
     ]);
 
     res.status(200).json({ patient });
@@ -395,11 +402,12 @@ const addDoctorSuggestion = async (req, res) => {
 const assignEmployeesToPatient = async (req, res) => {
   try {
     const { patientId, employeeIds } = req.body;
+    const role = req.userRole;
 
-    if (!patientId || !Array.isArray(employeeIds)) {
+    if (!patientId) {
       return res.status(400).json({
         success: false,
-        message: "patientId and employeeIds array are required",
+        message: "patientId is required",
       });
     }
 
@@ -409,6 +417,64 @@ const assignEmployeesToPatient = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Patient not found",
+      });
+    }
+
+    /*
+     * NORMAL STAFF
+     * Staff can assign the patient only to themselves.
+     * Any employeeIds sent from the frontend are ignored.
+     */
+    if (!ADMIN_ROLES.includes(role)) {
+      const employee = await Employee.findById(req.id).select(
+        "_id personalDetails.status",
+      );
+
+      if (!employee) {
+        return res.status(404).json({
+          success: false,
+          message: "Employee not found",
+        });
+      }
+
+      if (employee.personalDetails?.status !== "Active") {
+        return res.status(403).json({
+          success: false,
+          message: "Your employee account is inactive",
+        });
+      }
+
+      await Employee.updateMany(
+        {
+          "patientLook.patientId": patientId,
+        },
+        {
+          $pull: {
+            "patientLook.patientId": patientId,
+          },
+        },
+      );
+
+      await Employee.findByIdAndUpdate(req.id, {
+        $addToSet: {
+          "patientLook.patientId": patientId,
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Patient assigned to you successfully",
+      });
+    }
+
+    /*
+     * ADMIN ROLES
+     * Existing admin assignment behavior remains unchanged.
+     */
+    if (!Array.isArray(employeeIds)) {
+      return res.status(400).json({
+        success: false,
+        message: "employeeIds array is required",
       });
     }
 
@@ -469,6 +535,154 @@ const assignEmployeesToPatient = async (req, res) => {
   }
 };
 
+const getActiveDoctors = async (req, res) => {
+  try {
+    const role = req.userRole;
+
+    if (!DOCTOR_MANAGEMENT_ROLES.includes(role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to manage doctors",
+      });
+    }
+
+    const employees = await Employee.find({
+      "personalDetails.status": "Active",
+    }).select(
+      "personalDetails.fullName personalDetails.qualification personalDetails.employeePost personalDetails.employeeType personalDetails.status",
+    );
+
+    const doctors = employees.filter((employee) => {
+      const p = employee.personalDetails || {};
+
+      const qualification = String(p.qualification || "").toLowerCase();
+      const employeePost = String(p.employeePost || "").toLowerCase();
+
+      const isCoFounder =
+        employeePost.includes("co-founder") ||
+        employeePost.includes("cofounder");
+
+      if (isCoFounder) return false;
+
+      return (
+        employeePost.includes("doctor") ||
+        employeePost.includes("physio") ||
+        qualification.includes("bpt") ||
+        qualification.includes("mpt")
+      );
+    });
+
+    return res.status(200).json({
+      success: true,
+      doctors,
+    });
+  } catch (error) {
+    console.error("getActiveDoctors error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch doctors",
+    });
+  }
+};
+
+const changeDoctor = async (req, res) => {
+  try {
+    const { patientId, doctorId } = req.body;
+    const role = req.userRole;
+
+    if (!DOCTOR_MANAGEMENT_ROLES.includes(role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to change doctor",
+      });
+    }
+
+    if (!patientId) {
+      return res.status(400).json({
+        success: false,
+        message: "patientId is required",
+      });
+    }
+
+    if (!doctorId) {
+      return res.status(400).json({
+        success: false,
+        message: "doctorId is required",
+      });
+    }
+
+    const patient = await Patient.findById(patientId);
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: "Patient not found",
+      });
+    }
+
+    const doctor = await Employee.findOne({
+      _id: doctorId,
+      "personalDetails.status": "Active",
+    });
+
+    if (!doctor) {
+      return res.status(400).json({
+        success: false,
+        message: "Doctor not found or inactive",
+      });
+    }
+
+    const qualification = String(
+      doctor.personalDetails?.qualification || "",
+    ).toLowerCase();
+
+    const employeePost = String(
+      doctor.personalDetails?.employeePost || "",
+    ).toLowerCase();
+
+    const isCoFounder =
+      employeePost.includes("co-founder") || employeePost.includes("cofounder");
+
+    const isDoctor =
+      employeePost.includes("doctor") ||
+      employeePost.includes("physio") ||
+      qualification.includes("bpt") ||
+      qualification.includes("mpt");
+
+    if (isCoFounder || !isDoctor) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected employee is not an eligible doctor",
+      });
+    }
+
+    patient.doctorAssigned = doctor._id;
+
+    await patient.save();
+
+    await patient.populate({
+      path: "doctorAssigned",
+      select:
+        "personalDetails.fullName personalDetails.qualification personalDetails.employeePost personalDetails.status",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Doctor changed successfully",
+      patient,
+    });
+  } catch (error) {
+    console.error("changeDoctor error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to change doctor",
+      error: error.message,
+    });
+  }
+};
+
 export {
   createPatient,
   getAllPatient,
@@ -476,4 +690,6 @@ export {
   updatedPatientStatus,
   addDoctorSuggestion,
   assignEmployeesToPatient,
+  getActiveDoctors,
+  changeDoctor,
 };

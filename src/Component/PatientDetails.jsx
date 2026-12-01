@@ -1,327 +1,4 @@
-// import React, { useEffect, useState } from "react";
-// import { useParams, useNavigate } from "react-router-dom";
-// import PersonalInfoSection from "./personalDetailsSections/PersonalInfoSection";
-// import EnquiryInfoSection from "./personalDetailsSections/EnquiryInfoSection";
-// import AssessmentSection from "./personalDetailsSections/AssessmentSection";
-// import TreatmentSection from "./personalDetailsSections/TreatmentSection";
-// import AttendanceSection from "./personalDetailsSections/AttendanceSection";
-// import BillSection from "./personalDetailsSections/BillSection";
-
-// const PatientDetails = () => {
-//   const { id } = useParams();
-//   const navigate = useNavigate();
-
-//   const [patientDetail, setPatientDetail] = useState(null);
-
-//   const fetchData = async () => {
-//     try {
-//       const res = await fetch(
-//         `${import.meta.env.VITE_BACKEND_URL}/api/patient/getPatientById/${id}`,
-//         {
-//           headers: {
-//             "Content-Type": "application/json",
-//             token: localStorage.getItem("token"),
-//           },
-//         }
-//       );
-
-//       const data = await res.json();
-//       setPatientDetail(data.patient);
-//     } catch (err) {
-//       console.error(err);
-//     }
-//   };
-
-//   useEffect(() => {
-//     if (id) fetchData();
-//   }, [id]);
-
-//   if (!patientDetail) return <div className="p-4">Loading...</div>;
-
-//   const { personalDetails, assessment, treatment, attendance, billing } =
-//     patientDetail;
-
-//     console.log("patient details" , patientDetail);
-
-//   return (
-//     <div className="p-4 space-y-6">
-//       {/* ================= PERSONAL INFO ================= */}
-//       <PersonalInfoSection personalDetails={personalDetails} />
-
-//       {/* ================= ENQUIRY INFO ================= */}
-
-//       <EnquiryInfoSection enquiryId={personalDetails?.enquiryId} />
-
-//       {/* ================= ASSESSMENT ================= */}
-
-//       <AssessmentSection
-//         assessment={assessment}
-//         patientDetail={patientDetail}
-//         id={id}
-//       />
-
-//       {/* ================= TREATMENT ================= */}
-//       <TreatmentSection treatment={treatment} patientDetail={patientDetail} />
-
-//       {/* ================= ATTENDANCE ================= */}
-//       <AttendanceSection
-//         attendance={attendance}
-//         patientDetail={patientDetail}
-//         billing={billing}
-//       />
-
-//       {/* ================= BILLING ================= */}
-//       <BillSection fetchData={fetchData} billing={billing} patientDetail={patientDetail} attendance={attendance} />
-//     </div>
-//   );
-// };
-
-// export default PatientDetails;
-
-// import React, { useEffect, useState } from "react";
-// import { useParams } from "react-router-dom";
-// import { jsPDF } from "jspdf";
-
-// import PersonalInfoSection from "./personalDetailsSections/PersonalInfoSection";
-// import EnquiryInfoSection from "./personalDetailsSections/EnquiryInfoSection";
-// import AssessmentSection from "./personalDetailsSections/AssessmentSection";
-// import TreatmentSection from "./personalDetailsSections/TreatmentSection";
-// import AttendanceSection from "./personalDetailsSections/AttendanceSection";
-// import BillSection from "./personalDetailsSections/BillSection";
-
-// const TERMS = [
-//   "Cancellation or rescheduling must be informed at least 2 hours before the scheduled session.",
-//   "Payments are non-refundable, except where required by applicable law or agreed otherwise in writing.",
-//   "All sessions must be completed within the specified package validity period.",
-//   "Additional services will be charged separately.",
-//   "Treatment outcomes may vary from patient to patient.",
-//   "Please retain your bill for future reference.",
-//   "All disputes shall be subject to the jurisdiction of Indore, Madhya Pradesh.",
-//   "Book online and arrive on time for your session.",
-// ];
-
-// const createTermsPDF = () => {
-//   const doc = new jsPDF();
-
-//   const pageWidth = doc.internal.pageSize.getWidth();
-//   const margin = 20;
-//   const contentWidth = pageWidth - margin * 2;
-
-//   // Header
-//   doc.setFillColor(0, 58, 128);
-//   doc.rect(0, 0, pageWidth, 42, "F");
-
-//   doc.setTextColor(255, 255, 255);
-//   doc.setFont("helvetica", "bold");
-//   doc.setFontSize(22);
-//   doc.text("MOVEMENT REHAB", margin, 19);
-
-//   doc.setFont("helvetica", "normal");
-//   doc.setFontSize(10);
-//   doc.text("TERMS & CONDITIONS", margin, 29);
-
-//   // Document heading
-//   let y = 60;
-
-//   doc.setTextColor(0, 58, 128);
-//   doc.setFont("helvetica", "bold");
-//   doc.setFontSize(16);
-//   doc.text("TERMS AND CONDITIONS", margin, y);
-
-//   y += 12;
-
-//   doc.setDrawColor(0, 196, 205);
-//   doc.setLineWidth(1);
-//   doc.line(margin, y, pageWidth - margin, y);
-
-//   y += 13;
-
-//   // Terms
-//   TERMS.forEach((term, index) => {
-//     doc.setTextColor(0, 58, 128);
-//     doc.setFont("helvetica", "bold");
-//     doc.setFontSize(10);
-
-//     doc.text(`${index + 1}.`, margin, y);
-
-//     doc.setTextColor(55, 65, 81);
-//     doc.setFont("helvetica", "normal");
-//     doc.setFontSize(10);
-
-//     const lines = doc.splitTextToSize(
-//       term,
-//       contentWidth - 10
-//     );
-
-//     doc.text(lines, margin + 9, y);
-
-//     y += lines.length * 6 + 8;
-//   });
-
-//   // Footer
-//   const pageHeight = doc.internal.pageSize.getHeight();
-
-//   doc.setDrawColor(220, 220, 220);
-//   doc.line(margin, pageHeight - 24, pageWidth - margin, pageHeight - 24);
-
-//   doc.setTextColor(100, 100, 100);
-//   doc.setFontSize(8);
-//   doc.text(
-//     "MOVEMENT REHAB | Indore, Madhya Pradesh",
-//     pageWidth / 2,
-//     pageHeight - 15,
-//     { align: "center" }
-//   );
-
-//   return doc;
-// };
-
-// const PatientDetails = () => {
-//   const { id } = useParams();
-
-//   const [patientDetail, setPatientDetail] = useState(null);
-
-//   const fetchData = async () => {
-//     try {
-//       const res = await fetch(
-//         `${import.meta.env.VITE_BACKEND_URL}/api/patient/getPatientById/${id}`,
-//         {
-//           headers: {
-//             "Content-Type": "application/json",
-//             token: localStorage.getItem("token"),
-//           },
-//         }
-//       );
-
-//       const data = await res.json();
-//       setPatientDetail(data.patient);
-//     } catch (err) {
-//       console.error(err);
-//     }
-//   };
-
-//   useEffect(() => {
-//     if (id) fetchData();
-//   }, [id]);
-
-//   const downloadTermsPDF = () => {
-//     const doc = createTermsPDF();
-//     doc.save("Movement-Rehab-Terms-and-Conditions.pdf");
-//   };
-
-//   const printTermsPDF = () => {
-//     const doc = createTermsPDF();
-//     const pdfBlob = doc.output("blob");
-//     const pdfUrl = URL.createObjectURL(pdfBlob);
-
-//     const printWindow = window.open(pdfUrl, "_blank");
-
-//     if (!printWindow) {
-//       URL.revokeObjectURL(pdfUrl);
-//       alert("Please allow pop-ups to print the PDF.");
-//       return;
-//     }
-
-//     printWindow.addEventListener("load", () => {
-//       printWindow.focus();
-//       printWindow.print();
-//     });
-
-//     printWindow.addEventListener("afterprint", () => {
-//       URL.revokeObjectURL(pdfUrl);
-//     });
-//   };
-
-//   if (!patientDetail) {
-//     return <div className="p-4">Loading...</div>;
-//   }
-
-//   const {
-//     personalDetails,
-//     assessment,
-//     treatment,
-//     attendance,
-//     billing,
-//   } = patientDetail;
-
-//   return (
-//     <div className="p-4 space-y-6">
-
-//       {/* TERMS AND CONDITIONS ACTIONS */}
-//       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-//         <div>
-//           <h2 className="text-lg font-semibold text-gray-800">
-//             Terms & Conditions
-//           </h2>
-//           <p className="text-sm text-gray-500">
-//             Download or print the Movement Rehab patient terms.
-//           </p>
-//         </div>
-
-//         <div className="flex flex-wrap gap-3">
-//           <button
-//             type="button"
-//             onClick={downloadTermsPDF}
-//             className="rounded-lg bg-[#003A80] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-900"
-//           >
-//             ↓ Download Terms PDF
-//           </button>
-
-//           <button
-//             type="button"
-//             onClick={printTermsPDF}
-//             className="rounded-lg border border-[#003A80] px-4 py-2.5 text-sm font-medium text-[#003A80] transition hover:bg-blue-50"
-//           >
-//             Print Terms PDF
-//           </button>
-//         </div>
-//       </div>
-
-//       {/* PERSONAL INFO */}
-//       <PersonalInfoSection
-//         personalDetails={personalDetails}
-//       />
-
-//       {/* ENQUIRY INFO */}
-//       <EnquiryInfoSection
-//         enquiryId={personalDetails?.enquiryId}
-//       />
-
-//       {/* ASSESSMENT */}
-//       <AssessmentSection
-//         assessment={assessment}
-//         patientDetail={patientDetail}
-//         id={id}
-//       />
-
-//       {/* TREATMENT */}
-//       <TreatmentSection
-//         treatment={treatment}
-//         patientDetail={patientDetail}
-//       />
-
-//       {/* ATTENDANCE */}
-//       <AttendanceSection
-//         attendance={attendance}
-//         patientDetail={patientDetail}
-//         billing={billing}
-//       />
-
-//       {/* BILLING */}
-//       <BillSection
-//         fetchData={fetchData}
-//         billing={billing}
-//         patientDetail={patientDetail}
-//         attendance={attendance}
-//       />
-
-//     </div>
-//   );
-// };
-
-// export default PatientDetails;
-
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { jsPDF } from "jspdf";
 
@@ -340,6 +17,8 @@ import AssessmentSection from "./personalDetailsSections/AssessmentSection";
 import TreatmentSection from "./personalDetailsSections/TreatmentSection";
 import AttendanceSection from "./personalDetailsSections/AttendanceSection";
 import BillSection from "./personalDetailsSections/BillSection";
+
+import { getUserRole, ROLES } from "../utils/roleCheck";
 
 // ==========================================
 // TERMS & CONDITIONS
@@ -686,18 +365,48 @@ const PatientDetails = () => {
   // Temporary suggestion text - not stored in database
   const [suggestionText, setSuggestionText] = useState("");
   const [savingSuggestion, setSavingSuggestion] = useState(false);
+
+  // ========================================
+  // DOCTOR MANAGEMENT
+  // ========================================
+
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctorId, setSelectedDoctorId] = useState("");
+  const [doctorLoading, setDoctorLoading] = useState(false);
+  const [doctorSaving, setDoctorSaving] = useState(false);
+  const [doctorError, setDoctorError] = useState("");
+
+  const currentEmployee = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem("loginEmployeeData") || "null");
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const currentRole = useMemo(
+    () => getUserRole(currentEmployee),
+    [currentEmployee],
+  );
+
+  const canChangeDoctor =
+    currentRole === ROLES.SUPERADMIN || currentRole === ROLES.FOUNDER;
+
+  const getToken = () =>
+    localStorage.getItem("token") || localStorage.getItem("webapptoken") || "";
+
   // ========================================
   // FETCH PATIENT DATA
   // ========================================
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const res = await fetch(
         `${import.meta.env.VITE_BACKEND_URL}/api/patient/getPatientById/${id}`,
         {
           headers: {
             "Content-Type": "application/json",
-            token: localStorage.getItem("token"),
+            token: getToken(),
           },
         },
       );
@@ -712,13 +421,102 @@ const PatientDetails = () => {
     } catch (err) {
       console.error("Patient details error:", err);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) {
       fetchData();
     }
-  }, [id]);
+  }, [id, fetchData]);
+
+  // ========================================
+  // FETCH ACTIVE DOCTORS
+  // ========================================
+
+  const fetchActiveDoctors = useCallback(async () => {
+    if (!canChangeDoctor) return;
+
+    try {
+      setDoctorLoading(true);
+      setDoctorError("");
+
+      const res = await fetch(
+        `${import.meta.env.VITE_BACKEND_URL}/api/patient/getActiveDoctors`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            token: getToken(),
+          },
+        },
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to fetch doctors");
+      }
+
+      setDoctors(Array.isArray(data.doctors) ? data.doctors : []);
+    } catch (error) {
+      console.error("Fetch doctors error:", error);
+      setDoctorError(error.message || "Failed to fetch doctors");
+    } finally {
+      setDoctorLoading(false);
+    }
+  }, [canChangeDoctor]);
+
+  useEffect(() => {
+    if (canChangeDoctor) {
+      fetchActiveDoctors();
+    }
+  }, [canChangeDoctor, fetchActiveDoctors]);
+
+  // ========================================
+  // CHANGE DOCTOR
+  // ========================================
+
+  const handleChangeDoctor = async () => {
+    if (!canChangeDoctor || !patientDetail?._id || !selectedDoctorId) {
+      return;
+    }
+
+    try {
+      setDoctorSaving(true);
+      setDoctorError("");
+
+      const res = await fetch(
+        `${import.meta.env.VITE_BACKEND_URL}/api/patient/changeDoctor`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            token: getToken(),
+          },
+          body: JSON.stringify({
+            patientId: patientDetail._id,
+            doctorId: selectedDoctorId,
+          }),
+        },
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to change doctor");
+      }
+
+      setSelectedDoctorId("");
+
+      await fetchData();
+
+      alert("Doctor changed successfully.");
+    } catch (error) {
+      console.error("Change doctor error:", error);
+      setDoctorError(error.message || "Failed to change doctor");
+    } finally {
+      setDoctorSaving(false);
+    }
+  };
 
   // ========================================
   // TERMS PDF ACTIONS
@@ -768,7 +566,7 @@ const PatientDetails = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            token: localStorage.getItem("token"),
+            token: getToken(),
           },
           body: JSON.stringify({
             text: suggestionText.trim(),
@@ -912,6 +710,7 @@ const PatientDetails = () => {
           >
             {savingSuggestion ? "Saving..." : "Save Suggestion"}
           </button>
+
           <button
             type="button"
             onClick={downloadTermsPDF}
@@ -1023,6 +822,67 @@ Please bring all previous reports during the next visit.`}
           </button>
         </div>
       </div>
+
+      {/* ================================== */}
+      {/* CHANGE DOCTOR */}
+      {/* ================================== */}
+
+      {canChangeDoctor && (
+        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">Doctor</h2>
+
+              <p className="mt-1 text-sm text-gray-500">
+                {patientDetail?.doctorAssigned?.personalDetails?.fullName
+                  ? `Current doctor: ${patientDetail.doctorAssigned.personalDetails.fullName}`
+                  : "No doctor assigned"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={selectedDoctorId}
+                onChange={(e) => setSelectedDoctorId(e.target.value)}
+                disabled={doctorLoading || doctorSaving}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-[#003A80] focus:ring-1 focus:ring-[#003A80]"
+              >
+                <option value="">
+                  {doctorLoading ? "Loading doctors..." : "Select doctor"}
+                </option>
+
+                {doctors.map((doctor) => {
+                  const doctorPersonalDetails = doctor.personalDetails || {};
+
+                  return (
+                    <option key={doctor._id} value={doctor._id}>
+                      {doctorPersonalDetails.fullName || "Unnamed Doctor"}
+                      {doctorPersonalDetails.qualification
+                        ? ` - ${doctorPersonalDetails.qualification}`
+                        : ""}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleChangeDoctor}
+                disabled={!selectedDoctorId || doctorSaving}
+                className="rounded-lg bg-[#003A80] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {doctorSaving ? "Changing..." : "Change Doctor"}
+              </button>
+            </div>
+          </div>
+
+          {doctorError && (
+            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {doctorError}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ================================== */}
       {/* PERSONAL INFORMATION */}

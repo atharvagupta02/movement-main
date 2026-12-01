@@ -2276,6 +2276,7 @@ import {
   canFeedData,
   canAccessFollowUp,
   getUserRole,
+  ROLES,
 } from "../utils/roleCheck";
 
 /*
@@ -2402,6 +2403,7 @@ const Modal = ({ onClose, label, children, z = "z-[90]" }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
   return (
     <div
       className={`fixed inset-0 ${z} overflow-y-auto bg-slate-900/60 backdrop-blur-sm`}
@@ -2433,6 +2435,7 @@ const AllEnquiry = () => {
       localStorage.getItem("webapptoken") ||
       localStorage.getItem("token") ||
       "";
+
     return {
       "Content-Type": "application/json",
       token: token,
@@ -2442,7 +2445,20 @@ const AllEnquiry = () => {
   };
 
   const [enquiries, setEnquiries] = useState([]);
-  const [activeStatus, setActiveStatus] = useState("all");
+
+  // Normal staff should open Patients directly.
+  const [activeStatus, setActiveStatus] = useState(() => {
+    try {
+      const employee = JSON.parse(
+        localStorage.getItem("loginEmployeeData") || "null",
+      );
+
+      return getUserRole(employee) === ROLES.EMPLOYEE ? "patient" : "all";
+    } catch {
+      return "all";
+    }
+  });
+
   const [patientStatus, setPatientStatus] = useState("all");
   const [showConvertToPatientForm, setShowConvertToPatientForm] =
     useState(false);
@@ -2460,10 +2476,13 @@ const AllEnquiry = () => {
       return null;
     }
   })();
+
   console.log("Employee data:", currentEmployee);
   console.log("Detected role:", getUserRole(currentEmployee));
   console.log("Follow-up access:", canAccessFollowUp(currentEmployee));
   // console.log("IMPORTED FUNCTION:", canAccessFollowUp.toString());
+
+  const isStaff = getUserRole(currentEmployee) === ROLES.EMPLOYEE;
 
   const canDeleteRec = canDelete(currentEmployee);
   const canEditRec = canEdit(currentEmployee);
@@ -2502,7 +2521,8 @@ const AllEnquiry = () => {
     lead: null,
     patient: null,
   });
-  const [confirm, setConfirm] = useState(null); // { kind: "delete" | "convert", data }
+
+  const [confirm, setConfirm] = useState(null);
   const [converting, setConverting] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -2517,6 +2537,7 @@ const AllEnquiry = () => {
 
   const fetchAllEnquiries = async () => {
     const id = ++reqId.current;
+
     try {
       setLoadingEnquiries(true);
       setLoadError("");
@@ -2543,6 +2564,7 @@ const AllEnquiry = () => {
       }
 
       const result = await response.json();
+
       if (!response.ok || !result?.success) {
         setLoadError(
           result?.message || `Failed to load enquiries (${response.status})`,
@@ -2553,6 +2575,7 @@ const AllEnquiry = () => {
       if (id !== reqId.current) return;
 
       setEnquiries(result?.enquiries || []);
+
       setPagination(
         result?.pagination || {
           currentPage: 1,
@@ -2565,7 +2588,9 @@ const AllEnquiry = () => {
       );
     } catch (error) {
       if (id !== reqId.current) return;
+
       console.error("Error fetching enquiries:", error);
+
       setLoadError(
         error?.message ||
           "Could not load the enquiries. Check your connection and try again.",
@@ -2577,8 +2602,13 @@ const AllEnquiry = () => {
 
   const fetchCounts = async () => {
     try {
+      // Staff only needs the patient count.
+      const tabsForCounts = isStaff
+        ? TABS.filter((t) => t.key === "patient")
+        : TABS;
+
       const entries = await Promise.all(
-        TABS.map(async (t) => {
+        tabsForCounts.map(async (t) => {
           const params = new URLSearchParams({
             page: "1",
             limit: "1",
@@ -2587,17 +2617,24 @@ const AllEnquiry = () => {
             search: "",
             sortBy: "newest",
           });
+
           const res = await fetch(
             `${backendURL}/api/enquiry/getEnquiry?${params.toString()}`,
             {
               headers: getAuthHeaders(),
             },
           );
+
           const json = await res.json().catch(() => ({}));
+
           return [t.key, json?.pagination?.totalEnquiries ?? null];
         }),
       );
-      setCounts(Object.fromEntries(entries));
+
+      setCounts((prev) => ({
+        ...prev,
+        ...Object.fromEntries(entries),
+      }));
     } catch (error) {
       console.error("Error fetching counts:", error);
     }
@@ -2613,25 +2650,37 @@ const AllEnquiry = () => {
       setSearchTerm(searchInput);
       setPage(1);
     }, 350);
+
     return () => clearTimeout(t);
   }, [searchInput]);
 
   useEffect(() => {
+    // Normal staff must always remain on Patients.
+    if (isStaff && activeStatus !== "patient") {
+      setActiveStatus("patient");
+      setPatientStatus("all");
+      setPage(1);
+      return;
+    }
+
     fetchAllEnquiries();
-  }, [page, limit, activeStatus, patientStatus, searchTerm, sortBy]);
+  }, [page, limit, activeStatus, patientStatus, searchTerm, sortBy, isStaff]);
 
   useEffect(() => {
     fetchCounts();
-  }, []);
+  }, [isStaff]);
 
   useEffect(() => {
     const employeeData = localStorage.getItem("loginEmployeeData");
+
     if (!employeeData) {
       setIsAdmin(false);
       return;
     }
+
     try {
       const employee = JSON.parse(employeeData);
+
       setIsAdmin(isEmployeeAdmin(employee));
     } catch (error) {
       console.error("Failed to parse loginEmployeeData:", error);
@@ -2643,9 +2692,11 @@ const AllEnquiry = () => {
 
   const applyClientFilters = (list) => {
     let filtered = [...list];
+
     if (activeStatus === "all") {
       filtered = filtered.filter((e) => {
         const status = e?.patientId?.personalDetails?.patientStatus;
+
         return !(e.enquiryStatus === "patient" && status === false);
       });
     } else if (activeStatus === "lead") {
@@ -2657,20 +2708,24 @@ const AllEnquiry = () => {
     if (activeStatus === "patient" && patientStatus !== "all") {
       filtered = filtered.filter((e) => {
         const status = e?.patientId?.personalDetails?.patientStatus;
+
         if (patientStatus === "active") return status === true;
         if (patientStatus === "inactive") return status === false;
+
         return true;
       });
     }
 
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
+
       filtered = filtered.filter((item) => {
         const nameMatch = item?.patientName?.toLowerCase().includes(term);
         const phoneMatch = item?.contactNumber?.includes(term);
         const patientIdMatch = item?.patientId?.personalDetails?.patientId
           ?.toLowerCase()
           .includes(term);
+
         return nameMatch || phoneMatch || patientIdMatch;
       });
     }
@@ -2678,6 +2733,7 @@ const AllEnquiry = () => {
     filtered.sort((a, b) => {
       const dateA = new Date(a.createdAt);
       const dateB = new Date(b.createdAt);
+
       return sortBy === "newest" ? dateB - dateA : dateA - dateB;
     });
 
@@ -2687,8 +2743,17 @@ const AllEnquiry = () => {
   const filteredEnquiries = applyClientFilters(enquiries);
 
   const changeTab = (key) => {
+    // Normal staff cannot switch to All or Leads.
+    if (isStaff && key !== "patient") {
+      return;
+    }
+
     setActiveStatus(key);
-    if (key !== "patient") setPatientStatus("all");
+
+    if (key !== "patient") {
+      setPatientStatus("all");
+    }
+
     setPage(1);
   };
 
@@ -2723,8 +2788,11 @@ const AllEnquiry = () => {
         )
         .reduce((acc, key) => {
           const number = key.replace("followUp", "");
+
           acc[`Follow-up ${number}`] = item[key] ? fmtDate(item[key]) : "";
+
           acc[`Follow-up ${number} Note`] = item[`followUpNote${number}`] || "";
+
           return acc;
         }, {}),
       Response: item?.response || "",
@@ -2746,22 +2814,28 @@ const AllEnquiry = () => {
 
   const getSummaryStats = (data) => {
     const total = data.length;
+
     const leads = data.filter((item) => item.enquiryStatus === "lead").length;
+
     const patients = data.filter(
       (item) => item.enquiryStatus === "patient",
     ).length;
+
     const activePatients = data.filter(
       (item) =>
         item.enquiryStatus === "patient" &&
         item?.patientId?.personalDetails?.patientStatus === true,
     ).length;
+
     const inactivePatients = data.filter(
       (item) =>
         item.enquiryStatus === "patient" &&
         item?.patientId?.personalDetails?.patientStatus === false,
     ).length;
+
     const conversionRate =
       total > 0 ? ((patients / total) * 100).toFixed(2) : 0;
+
     return {
       total,
       leads,
@@ -2775,11 +2849,14 @@ const AllEnquiry = () => {
   const getExportFileName = (type) => {
     const date = new Date().toISOString().split("T")[0];
     const statusPart = activeStatus || "all";
+
     const patientFilterPart =
       activeStatus === "patient" ? `-${patientStatus}` : "";
+
     const searchPart = searchTerm?.trim()
       ? `-${searchTerm.trim().replace(/\s+/g, "-")}`
       : "";
+
     return `enquiry-${statusPart}${patientFilterPart}${searchPart}-${date}.${type}`;
   };
 
@@ -2793,13 +2870,16 @@ const AllEnquiry = () => {
       search: searchTerm.trim(),
       sortBy,
     });
+
     const response = await fetch(
       `${backendURL}/api/enquiry/getEnquiry?${params.toString()}`,
       {
         headers: getAuthHeaders(),
       },
     );
+
     const result = await response.json();
+
     return applyClientFilters(result?.enquiries || []);
   };
 
@@ -2812,6 +2892,7 @@ const AllEnquiry = () => {
       const stats = getSummaryStats(filteredData);
 
       const workbook = XLSX.utils.book_new();
+
       const summaryData = [
         ["Enquiry Report Summary"],
         [],
@@ -2834,6 +2915,7 @@ const AllEnquiry = () => {
         XLSX.utils.aoa_to_sheet(summaryData),
         "Summary",
       );
+
       XLSX.utils.book_append_sheet(
         workbook,
         XLSX.utils.json_to_sheet(normalizedData),
@@ -2844,9 +2926,11 @@ const AllEnquiry = () => {
         bookType: "xlsx",
         type: "array",
       });
+
       const blob = new Blob([excelBuffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8",
       });
+
       saveAs(blob, getExportFileName("xlsx"));
     } catch (error) {
       console.error("Excel download failed:", error);
@@ -2887,6 +2971,7 @@ const AllEnquiry = () => {
 
   const openEditModal = (entry) => {
     setSelectedEnquiry(entry);
+
     setEditData({
       enquiryId: entry?._id || "",
       patientId: entry?.patientId?._id || "",
@@ -2908,15 +2993,18 @@ const AllEnquiry = () => {
           acc[key] = key.startsWith("followUpNote")
             ? entry[key] || ""
             : toDateInputValue(entry[key]);
+
           return acc;
         }, {}),
     });
+
     setShowEditModal(true);
   };
 
   const closeEditModal = () => {
     setShowEditModal(false);
     setSelectedEnquiry(null);
+
     setEditData({
       enquiryId: "",
       patientId: "",
@@ -2929,8 +3017,15 @@ const AllEnquiry = () => {
 
   useEffect(() => {
     if (!showEditModal) return;
-    const onKey = (e) => e.key === "Escape" && !confirm && closeEditModal();
+
+    const onKey = (e) => {
+      if (e.key === "Escape" && !confirm) {
+        closeEditModal();
+      }
+    };
+
     window.addEventListener("keydown", onKey);
+
     return () => window.removeEventListener("keydown", onKey);
   }, [showEditModal, confirm]);
 
@@ -2940,13 +3035,18 @@ const AllEnquiry = () => {
   const doConvertToPatient = async (data) => {
     try {
       setConverting(true);
-      const payload = { ...data, enquiryId: selectedEnquiry?._id };
+
+      const payload = {
+        ...data,
+        enquiryId: selectedEnquiry?._id,
+      };
 
       const response = await fetch(`${backendURL}/api/patient/createPatient`, {
         method: "POST",
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
+
       const result = await response.json();
 
       if (result?.success) {
@@ -2993,11 +3093,13 @@ const AllEnquiry = () => {
                 acc[key] = key.startsWith("followUpNote")
                   ? editData[key] || ""
                   : editData[key] || null;
+
                 return acc;
               }, {}),
           }),
         },
       );
+
       const result = await response.json();
 
       if (result?.success) {
@@ -3025,10 +3127,14 @@ const AllEnquiry = () => {
           method: "DELETE",
           headers: {
             "Content-Type": "application/json",
-            token: localStorage.getItem("webapptoken"),
+            token:
+              localStorage.getItem("webapptoken") ||
+              localStorage.getItem("token") ||
+              "",
           },
         },
       );
+
       const result = await response.json();
 
       if (result?.success) {
@@ -3053,18 +3159,28 @@ const AllEnquiry = () => {
   const conversion = total
     ? Math.round(((counts.patient || 0) / total) * 100)
     : 0;
+
   const from = pagination.totalEnquiries
     ? (pagination.currentPage - 1) * limit + 1
     : 0;
+
   const to = Math.min(
     pagination.currentPage * limit,
     pagination.totalEnquiries,
   );
+
   const show = (n) => (n === null ? "-" : n);
 
   const sel = selectedEnquiry;
   const selIsPatient = sel?.enquiryStatus === "patient";
   const pd = sel?.patientId?.personalDetails;
+
+  // Staff only gets the Patients tab.
+  const visibleTabs = isAdmin
+    ? TABS
+    : isStaff
+      ? TABS.filter((t) => t.key === "patient")
+      : TABS;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
@@ -3076,11 +3192,14 @@ const AllEnquiry = () => {
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
             Enquiries
           </h2>
+
           <p className="mt-0.5 text-sm text-slate-500">
-            Your register of leads and patients. Select a row to see the full
-            details.
+            {isStaff
+              ? "Your register of patients. Select a row to see the full details."
+              : "Your register of leads and patients. Select a row to see the full details."}
           </p>
         </div>
+
         <div className="flex flex-wrap gap-3">
           <button
             onClick={handleDownloadExcel}
@@ -3096,8 +3215,10 @@ const AllEnquiry = () => {
             ) : (
               <Icon d={ICONS.download} className="h-4 w-4" />
             )}
+
             {downloadingExcel ? "Preparing..." : "Excel"}
           </button>
+
           <button
             onClick={handleDownloadPdf}
             disabled={
@@ -3112,8 +3233,10 @@ const AllEnquiry = () => {
             ) : (
               <Icon d={ICONS.download} className="h-4 w-4" />
             )}
+
             {downloadingPdf ? "Preparing..." : "PDF"}
           </button>
+
           <Link
             to="/enquiry"
             className="inline-flex items-center gap-2 rounded-xl bg-[#0B4BAA] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#0B4BAA]/30 transition hover:bg-[#093d8c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB] focus-visible:ring-offset-2"
@@ -3154,35 +3277,41 @@ const AllEnquiry = () => {
             tone: "text-slate-900",
             accent: "bg-slate-100",
           },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="flex min-w-0 min-h-[112px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[124px] sm:p-5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
-                {s.label}
-              </p>
-              <span className={`h-2 w-2 shrink-0 rounded-full ${s.accent}`} />
-            </div>
-            <p
-              className={`mt-2 text-2xl font-extrabold leading-none tracking-tight sm:text-3xl ${s.tone}`}
+        ]
+          .filter((s) => !isStaff || s.label === "Patients")
+          .map((s) => (
+            <div
+              key={s.label}
+              className="flex min-w-0 min-h-[112px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[124px] sm:p-5"
             >
-              {s.value}
-            </p>
-            <p className="mt-2 truncate text-[11px] font-medium text-slate-500 sm:text-xs">
-              {s.note}
-            </p>
-          </div>
-        ))}
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
+                  {s.label}
+                </p>
+
+                <span className={`h-2 w-2 shrink-0 rounded-full ${s.accent}`} />
+              </div>
+
+              <p
+                className={`mt-2 text-2xl font-extrabold leading-none tracking-tight sm:text-3xl ${s.tone}`}
+              >
+                {s.value}
+              </p>
+
+              <p className="mt-2 truncate text-[11px] font-medium text-slate-500 sm:text-xs">
+                {s.note}
+              </p>
+            </div>
+          ))}
       </div>
 
       {/* Register */}
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         {/* Tabs */}
         <div className="flex gap-6 overflow-x-auto border-b border-slate-200 px-5">
-          {TABS.map((t) => {
+          {visibleTabs.map((t) => {
             const on = activeStatus === t.key;
+
             return (
               <button
                 key={t.key}
@@ -3195,8 +3324,13 @@ const AllEnquiry = () => {
                 }`}
               >
                 {t.label}
+
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs ${on ? "bg-[#0B4BAA]/10 text-[#0B4BAA]" : "bg-slate-100 text-slate-500"}`}
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    on
+                      ? "bg-[#0B4BAA]/10 text-[#0B4BAA]"
+                      : "bg-slate-100 text-slate-500"
+                  }`}
                 >
                   {show(counts[t.key])}
                 </span>
@@ -3212,15 +3346,21 @@ const AllEnquiry = () => {
               d={ICONS.search}
               className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400"
             />
+
             <input
               type="text"
-              placeholder="Search by name, phone, or patient ID"
+              placeholder={
+                isStaff
+                  ? "Search patients by name, phone, or patient ID"
+                  : "Search by name, phone, or patient ID"
+              }
               aria-label="Search enquiries"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className={`${inputClass} w-full pl-10`}
             />
           </div>
+
           {activeStatus === "patient" && (
             <select
               aria-label="Patient status"
@@ -3236,6 +3376,7 @@ const AllEnquiry = () => {
               <option value="inactive">Inactive</option>
             </select>
           )}
+
           <select
             aria-label="Sort enquiries"
             value={sortBy}
@@ -3248,6 +3389,7 @@ const AllEnquiry = () => {
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
           </select>
+
           <select
             aria-label="Rows per page"
             value={limit}
@@ -3271,7 +3413,9 @@ const AllEnquiry = () => {
             className="m-4 flex flex-wrap items-center gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 ring-1 ring-rose-200"
           >
             <Icon d={ICONS.alert} />
+
             <span className="flex-1">{loadError}</span>
+
             {loadError.toLowerCase().includes("session") ||
             loadError.toLowerCase().includes("sign in") ? (
               <a
@@ -3285,7 +3429,8 @@ const AllEnquiry = () => {
                 onClick={refreshAll}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
               >
-                <Icon d={ICONS.refresh} className="h-3.5 w-3.5" /> Try again
+                <Icon d={ICONS.refresh} className="h-3.5 w-3.5" />
+                Try again
               </button>
             )}
           </div>
@@ -3298,10 +3443,12 @@ const AllEnquiry = () => {
             {Array.from({ length: Math.min(limit, 6) }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 px-5 py-4">
                 <div className="h-10 w-10 rounded-full bg-slate-200" />
+
                 <div className="flex-1 space-y-2">
                   <div className="h-3.5 w-40 rounded bg-slate-200" />
                   <div className="h-3 w-28 rounded bg-slate-100" />
                 </div>
+
                 <div className="h-6 w-20 rounded-full bg-slate-200" />
               </div>
             ))}
@@ -3309,8 +3456,9 @@ const AllEnquiry = () => {
         ) : filteredEnquiries.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-lg font-semibold text-slate-700">
-              No enquiries match your filters
+              No patients match your filters
             </p>
+
             <p className="mt-1 text-sm text-slate-400">
               Try changing the filters or the search words.
             </p>
@@ -3322,21 +3470,27 @@ const AllEnquiry = () => {
                 <tr className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                   <th className="px-5 py-3 font-semibold">Name</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
+
                   <th className="hidden px-3 py-3 font-semibold md:table-cell">
                     Patient ID
                   </th>
+
                   <th className="hidden px-3 py-3 font-semibold lg:table-cell">
                     Complaint
                   </th>
+
                   <th className="hidden px-3 py-3 font-semibold xl:table-cell">
                     Remark
                   </th>
+
                   <th className="hidden px-3 py-3 font-semibold sm:table-cell">
                     Added
                   </th>
+
                   <th className="w-10 px-3 py-3" />
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-slate-100">
                 {filteredEnquiries.map((entry) => (
                   <tr
@@ -3349,27 +3503,33 @@ const AllEnquiry = () => {
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <Avatar name={entry?.patientName} />
+
                         <div className="min-w-0">
                           <p className="truncate font-bold text-slate-900">
                             {entry?.patientName || "-"}
                           </p>
+
                           <p className="text-[13px] text-slate-500">
                             {entry?.contactNumber || "-"}
                           </p>
                         </div>
                       </div>
                     </td>
+
                     <td className="px-3 py-3.5">
                       <StatusPill entry={entry} />
                     </td>
+
                     <td className="hidden px-3 py-3.5 font-semibold text-[#0B4BAA] md:table-cell">
                       {entry?.patientId?.personalDetails?.patientId || (
                         <span className="font-normal text-slate-300">-</span>
                       )}
                     </td>
+
                     <td className="hidden max-w-[220px] px-3 py-3.5 text-slate-600 lg:table-cell">
                       <p className="truncate">{entry.chiefComplaint || "-"}</p>
                     </td>
+
                     <td className="hidden max-w-[200px] px-3 py-3.5 text-slate-600 xl:table-cell">
                       <p className="truncate">
                         {entry?.remark || (
@@ -3377,11 +3537,13 @@ const AllEnquiry = () => {
                         )}
                       </p>
                     </td>
+
                     <td className="hidden whitespace-nowrap px-3 py-3.5 text-slate-500 sm:table-cell">
                       {fmtDate(entry.createdAt)}
                     </td>
+
                     <td className="whitespace-nowrap px-3 py-3.5 text-right">
-                      {entry?.enquiryStatus === "lead" && (
+                      {entry?.enquiryStatus === "lead" && !isStaff && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -3394,6 +3556,7 @@ const AllEnquiry = () => {
                           Convert to Patient
                         </button>
                       )}
+
                       <Icon
                         d={ICONS.chevron}
                         className="inline h-4 w-4 text-slate-300"
@@ -3412,6 +3575,7 @@ const AllEnquiry = () => {
             <p>
               Showing {from}–{to} of {pagination.totalEnquiries}
             </p>
+
             {pagination.totalPages > 1 && (
               <div className="flex items-center gap-2">
                 <button
@@ -3421,9 +3585,11 @@ const AllEnquiry = () => {
                 >
                   Previous
                 </button>
+
                 <span className="px-2 font-semibold text-slate-700">
                   Page {pagination.currentPage} of {pagination.totalPages}
                 </span>
+
                 <button
                   onClick={() =>
                     setPage((prev) => Math.min(prev + 1, pagination.totalPages))
@@ -3446,6 +3612,7 @@ const AllEnquiry = () => {
             className="fixed inset-0 z-[65] bg-slate-900/40"
             onClick={closeEditModal}
           />
+
           <aside
             role="dialog"
             aria-modal="true"
@@ -3462,6 +3629,7 @@ const AllEnquiry = () => {
                     "?"
                   ).charAt(0)}
                 </span>
+
                 <div className="min-w-0 flex-1">
                   {canEditRec ? (
                     <div>
@@ -3474,7 +3642,7 @@ const AllEnquiry = () => {
                             patientName: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg bg-white/15 px-2.5 py-1 text-base font-bold text-white placeholder-blue-200 border border-white/25 focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-[#00C2CB]"
+                        className="w-full rounded-lg border border-white/25 bg-white/15 px-2.5 py-1 text-base font-bold text-white placeholder-blue-200 focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-[#00C2CB]"
                         placeholder="Patient name"
                       />
                     </div>
@@ -3483,14 +3651,16 @@ const AllEnquiry = () => {
                       {sel?.patientName}
                     </h2>
                   )}
+
                   <a
                     href={`tel:${sel?.contactNumber}`}
                     className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-blue-100 hover:text-white"
                   >
-                    <Icon d={ICONS.phone} className="h-3.5 w-3.5" />{" "}
+                    <Icon d={ICONS.phone} className="h-3.5 w-3.5" />
                     {sel?.contactNumber}
                   </a>
                 </div>
+
                 <button
                   onClick={closeEditModal}
                   aria-label="Close panel"
@@ -3499,10 +3669,12 @@ const AllEnquiry = () => {
                   <Icon d={ICONS.close} />
                 </button>
               </div>
+
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-white px-1 py-0.5">
                   <StatusPill entry={sel} />
                 </span>
+
                 {selIsPatient && pd?.patientId && (
                   <span className="rounded-md bg-white/15 px-2 py-1 text-xs font-bold tracking-wide">
                     {pd.patientId}
@@ -3518,7 +3690,7 @@ const AllEnquiry = () => {
                   to={`/PatientDetails/${sel?.patientId?._id}`}
                   className="flex items-center justify-between rounded-xl bg-[#E6F9FA] px-4 py-3 text-sm font-semibold text-[#0B4BAA] transition hover:bg-[#d3f3f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB]"
                 >
-                  Open full patient record{" "}
+                  Open full patient record
                   <Icon d={ICONS.chevron} className="h-4 w-4" />
                 </Link>
               )}
@@ -3526,6 +3698,7 @@ const AllEnquiry = () => {
               <Section title="Contact">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                   <Field label="Phone">{sel?.contactNumber}</Field>
+
                   <Field label="Email">
                     {sel?.email && (
                       <a
@@ -3547,6 +3720,7 @@ const AllEnquiry = () => {
                         <dt className="text-xs font-semibold text-slate-500">
                           Patient / Enquiry Name
                         </dt>
+
                         <input
                           type="text"
                           value={editData.patientName}
@@ -3564,6 +3738,7 @@ const AllEnquiry = () => {
                       <Field label="Name">{sel?.patientName}</Field>
                     )}
                   </div>
+
                   <Field label="Gender">{sel?.gender}</Field>
                   <Field label="Age">{sel?.age}</Field>
                   <Field label="Occupation">{sel?.occupation}</Field>
@@ -3574,8 +3749,10 @@ const AllEnquiry = () => {
               <Section title="Enquiry">
                 <dl className="space-y-4">
                   <Field label="Chief complaint">{sel?.chiefComplaint}</Field>
+
                   <div className="grid grid-cols-2 gap-x-4">
                     <Field label="Response">{sel?.response}</Field>
+
                     <Field label="Added">{fmtDate(sel?.createdAt)}</Field>
                   </div>
                 </dl>
@@ -3586,6 +3763,7 @@ const AllEnquiry = () => {
                   <dl className="mb-4">
                     <Field label="Address">{pd?.address}</Field>
                   </dl>
+
                   <div className="grid grid-cols-3 gap-3">
                     {[
                       ["Visits", sel?.patientId?.attendance?.length || 0],
@@ -3599,6 +3777,7 @@ const AllEnquiry = () => {
                         <p className="text-xl font-extrabold text-slate-900">
                           {n}
                         </p>
+
                         <p className="text-xs text-slate-500">{label}</p>
                       </div>
                     ))}
@@ -3623,7 +3802,9 @@ const AllEnquiry = () => {
                   />
                 ) : (
                   <p
-                    className={`text-sm font-medium ${sel?.remark ? "text-slate-800" : "text-slate-400"}`}
+                    className={`text-sm font-medium ${
+                      sel?.remark ? "text-slate-800" : "text-slate-400"
+                    }`}
                   >
                     {sel?.remark || "No remark"}
                   </p>
@@ -3639,20 +3820,30 @@ const AllEnquiry = () => {
 
                       Object.keys(sel || {}).forEach((key) => {
                         const dateMatch = key.match(/^followUp(\d+)$/);
+
                         const noteMatch = key.match(/^followUpNote(\d+)$/);
-                        if (dateMatch)
+
+                        if (dateMatch) {
                           followUpNumbers.add(Number(dateMatch[1]));
-                        if (noteMatch)
+                        }
+
+                        if (noteMatch) {
                           followUpNumbers.add(Number(noteMatch[1]));
+                        }
                       });
 
                       Object.keys(editData || {}).forEach((key) => {
                         const dateMatch = key.match(/^followUp(\d+)$/);
+
                         const noteMatch = key.match(/^followUpNote(\d+)$/);
-                        if (dateMatch)
+
+                        if (dateMatch) {
                           followUpNumbers.add(Number(dateMatch[1]));
-                        if (noteMatch)
+                        }
+
+                        if (noteMatch) {
                           followUpNumbers.add(Number(noteMatch[1]));
+                        }
                       });
 
                       let numbers = Array.from(followUpNumbers).sort(
@@ -3660,10 +3851,13 @@ const AllEnquiry = () => {
                       );
 
                       // Show one empty follow-up to editors when none exists yet.
-                      if (canEditRec && numbers.length === 0) numbers = [1];
+                      if (canEditRec && numbers.length === 0) {
+                        numbers = [1];
+                      }
 
                       return numbers.map((number) => {
                         const dateKey = `followUp${number}`;
+
                         const noteKey = `followUpNote${number}`;
 
                         const dateValue = canEditRec
@@ -3748,7 +3942,11 @@ const AllEnquiry = () => {
                               />
                             ) : (
                               <p
-                                className={`whitespace-pre-wrap text-sm ${noteValue ? "text-slate-700" : "text-slate-400"}`}
+                                className={`whitespace-pre-wrap text-sm ${
+                                  noteValue
+                                    ? "text-slate-700"
+                                    : "text-slate-400"
+                                }`}
                               >
                                 {noteValue || "No follow-up note"}
                               </p>
@@ -3769,6 +3967,7 @@ const AllEnquiry = () => {
                               const match = key.match(
                                 /^followUp(?:Note)?(\d+)$/,
                               );
+
                               return match ? Number(match[1]) : null;
                             })
                             .filter((number) => number !== null);
@@ -3818,6 +4017,7 @@ const AllEnquiry = () => {
                       ["false", "Inactive"],
                     ].map(([v, label]) => {
                       const on = editData.patientStatus === v;
+
                       return (
                         <button
                           key={v}
@@ -3851,7 +4051,12 @@ const AllEnquiry = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-6 py-4">
               {canDeleteRec ? (
                 <button
-                  onClick={() => setConfirm({ kind: "delete", data: sel?._id })}
+                  onClick={() =>
+                    setConfirm({
+                      kind: "delete",
+                      data: sel?._id,
+                    })
+                  }
                   disabled={deletingEnquiryId === sel?._id}
                   className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-60"
                 >
@@ -3865,6 +4070,7 @@ const AllEnquiry = () => {
               ) : (
                 <div />
               )}
+
               <div className="flex flex-wrap gap-3">
                 {canConvertRec && sel?.enquiryStatus === "lead" && (
                   <button
@@ -3877,6 +4083,7 @@ const AllEnquiry = () => {
                     Convert to Patient
                   </button>
                 )}
+
                 {canEditRec && (
                   <button
                     onClick={handleSaveEdit}
@@ -3886,6 +4093,7 @@ const AllEnquiry = () => {
                     {savingEdit && (
                       <AiOutlineLoading3Quarters className="animate-spin" />
                     )}
+
                     {savingEdit ? "Saving..." : "Update"}
                   </button>
                 )}
@@ -3914,23 +4122,30 @@ const AllEnquiry = () => {
         >
           <div className="p-6 text-center">
             <span
-              className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${confirm.kind === "delete" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600"}`}
+              className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${
+                confirm.kind === "delete"
+                  ? "bg-rose-50 text-rose-600"
+                  : "bg-emerald-50 text-emerald-600"
+              }`}
             >
               <Icon
                 d={confirm.kind === "delete" ? ICONS.trash : ICONS.check}
                 className="h-7 w-7"
               />
             </span>
+
             <h3 className="mt-4 text-lg font-bold text-slate-900">
               {confirm.kind === "delete"
                 ? "Delete this enquiry?"
                 : "Convert to patient?"}
             </h3>
+
             <p className="mt-1.5 text-sm text-slate-500">
               {confirm.kind === "delete"
                 ? "This cannot be undone."
                 : "A patient record will be created from this enquiry."}
             </p>
+
             <div className="mt-6 flex justify-center gap-3">
               <button
                 onClick={() => setConfirm(null)}
@@ -3939,6 +4154,7 @@ const AllEnquiry = () => {
               >
                 Cancel
               </button>
+
               <button
                 onClick={() =>
                   confirm.kind === "delete"
@@ -3955,6 +4171,7 @@ const AllEnquiry = () => {
                 {(converting || deletingEnquiryId) && (
                   <AiOutlineLoading3Quarters className="animate-spin" />
                 )}
+
                 {confirm.kind === "delete" ? "Delete" : "Convert"}
               </button>
             </div>
@@ -3974,6 +4191,7 @@ const AllEnquiry = () => {
             d={toast.type === "error" ? ICONS.alert : ICONS.check}
             className="h-5 w-5"
           />
+
           {toast.text}
         </div>
       )}

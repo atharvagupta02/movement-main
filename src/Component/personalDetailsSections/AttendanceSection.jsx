@@ -2,7 +2,11 @@ import React, { useMemo, useState } from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import PdfAttendanceContent from "../pdf/PdfAttendanceContent";
 
-const AttendanceSection = ({ attendance = [], patientDetail, billing = [] }) => {
+const AttendanceSection = ({
+  attendance = [],
+  patientDetail,
+  billing = [],
+}) => {
   const currentDate = new Date().toISOString().split("T")[0];
 
   // --- Billing summary (counter model: days billed lives on the bills) ---
@@ -67,7 +71,7 @@ const AttendanceSection = ({ attendance = [], patientDetail, billing = [] }) => 
             date,
             status,
           }),
-        }
+        },
       );
 
       const result = await res.json();
@@ -225,9 +229,7 @@ const AttendanceSection = ({ attendance = [], patientDetail, billing = [] }) => 
 
                   <td
                     className={`border px-3 py-2 font-medium ${
-                      a.status === "Present"
-                        ? "text-green-600"
-                        : "text-red-600"
+                      a.status === "Present" ? "text-green-600" : "text-red-600"
                     }`}
                   >
                     {a.status}

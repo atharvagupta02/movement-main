@@ -305,8 +305,6 @@
 
 // // export default BillSection;
 
-
-
 // import React, { useState } from "react";
 // import { useNavigate } from "react-router-dom";
 // import { PDFDownloadLink } from "@react-pdf/renderer";
@@ -660,7 +658,6 @@
 //                     Edit Invoice
 //                   </button>
 
-                  
 //                 </div>
 
 //                 <PDFDownloadLink
@@ -693,14 +690,16 @@
 
 // export default BillSection;
 
-
-
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import BillPdf from "../pdf/BillPdf";
-import { MdEdit, MdClose, MdOutlineEdit, MdCurrencyRupee } from "react-icons/md";
+import {
+  MdEdit,
+  MdClose,
+  MdOutlineEdit,
+  MdCurrencyRupee,
+} from "react-icons/md";
 import { canEdit, canFeedData } from "../../utils/roleCheck";
 
 const API = import.meta.env.VITE_BACKEND_URL;
@@ -721,13 +720,13 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
   const [refundSaving, setRefundSaving] = useState(false);
 
   const totalPresent = (attendance || []).filter(
-    (a) => a?.status === "Present"
+    (a) => a?.status === "Present",
   ).length;
 
   const alreadyBilled = (billing || []).reduce(
     (sum, bill) =>
       sum + Number(bill?.sessionsBilled || bill?.items?.[0]?.qty || 0),
-    0
+    0,
   );
 
   const remainingSessions = Math.max(0, totalPresent - alreadyBilled);
@@ -797,7 +796,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
   const handleDeleteInvoice = async (bill) => {
     const confirmed = window.confirm(
-      `Are you sure you want to delete invoice ${bill.billNumber}? This action cannot be undone.`
+      `Are you sure you want to delete invoice ${bill.billNumber}? This action cannot be undone.`,
     );
 
     if (!confirmed) return;
@@ -847,7 +846,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
     });
 
   const isBillPaid = (bill) =>
-    String(bill?.paymentStatus || "").trim().toLowerCase() === "paid";
+    String(bill?.paymentStatus || "")
+      .trim()
+      .toLowerCase() === "paid";
 
   const getPaidAmount = (bill) => {
     const total = Number(bill?.total || 0);
@@ -856,8 +857,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
     return Math.min(
       total,
-      Number(bill?.advancePayment || 0) +
-        Number(bill?.amountInWallet || 0)
+      Number(bill?.advancePayment || 0) + Number(bill?.amountInWallet || 0),
     );
   };
 
@@ -870,16 +870,16 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
       bill?.refundStatus ||
       bill?.refund?.status ||
       bill?.refundDetails?.status ||
-      Number(bill?.refundedAmount || bill?.refundAmount || 0) > 0
+      Number(bill?.refundedAmount || bill?.refundAmount || 0) > 0,
     );
 
   const getRefundedAmount = (bill) =>
     Number(
       bill?.refundedAmount ??
-      bill?.refundAmount ??
-      bill?.refund?.amount ??
-      bill?.refundDetails?.amount ??
-      0
+        bill?.refundAmount ??
+        bill?.refund?.amount ??
+        bill?.refundDetails?.amount ??
+        0,
     );
 
   const getRefundableAmount = (bill) =>
@@ -887,7 +887,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
   const openRefund = (bill) => {
     if (hasRefund(bill)) {
-      alert("A refund has already been recorded for this invoice. A second refund is not allowed.");
+      alert(
+        "A refund has already been recorded for this invoice. A second refund is not allowed.",
+      );
       return;
     }
     const refundable = getRefundableAmount(bill);
@@ -922,7 +924,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
       return;
     }
     if (amount > refundable) {
-      alert(`Refund cannot exceed the received amount of ₹${money(refundable)}.`);
+      alert(
+        `Refund cannot exceed the received amount of ₹${money(refundable)}.`,
+      );
       return;
     }
     if (!refundReason.trim()) {
@@ -931,7 +935,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
     }
 
     const confirmed = window.confirm(
-      `Confirm a one-time refund of ₹${money(amount)} for invoice ${refundBill.billNumber}? This invoice cannot be refunded again.`
+      `Confirm a one-time refund of ₹${money(amount)} for invoice ${refundBill.billNumber}? This invoice cannot be refunded again.`,
     );
     if (!confirmed) return;
 
@@ -957,7 +961,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             refundMethod,
             referenceId: refundReference.trim(),
           }),
-        }
+        },
       );
 
       const contentType = response.headers.get("content-type");
@@ -999,7 +1003,11 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
         <span className="text-gray-600">
           Remaining to bill:{" "}
-          <b className={remainingSessions > 0 ? "text-blue-600" : "text-green-600"}>
+          <b
+            className={
+              remainingSessions > 0 ? "text-blue-600" : "text-green-600"
+            }
+          >
             {remainingSessions}
           </b>
         </span>
@@ -1070,7 +1078,10 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                   </p>
 
                   <p className="text-sm text-gray-600">
-                    Payment Method: {bill?.status}{bill?.paymentMode && bill?.paymentMode !== bill?.status ? ` (${bill?.paymentMode})` : ""}
+                    Payment Method: {bill?.status}
+                    {bill?.paymentMode && bill?.paymentMode !== bill?.status
+                      ? ` (${bill?.paymentMode})`
+                      : ""}
                   </p>
                   {bill?.transactionId && (
                     <p className="text-sm text-gray-600 font-mono">
@@ -1079,8 +1090,16 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                   )}
                   {refunded && (
                     <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                      <b>{String(bill?.refundStatus || bill?.refund?.status || "Refunded")}</b>
-                      <span className="ml-2">Refunded: ₹{money(refundedAmount)}</span>
+                      <b>
+                        {String(
+                          bill?.refundStatus ||
+                            bill?.refund?.status ||
+                            "Refunded",
+                        )}
+                      </b>
+                      <span className="ml-2">
+                        Refunded: ₹{money(refundedAmount)}
+                      </span>
                     </div>
                   )}
 
@@ -1121,7 +1140,10 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                         </p>
                         {paid && (bill?.paidDate || bill?.date) && (
                           <p className="text-xs text-gray-500">
-                            Paid on: {new Date(bill.paidDate || bill.date).toLocaleDateString("en-GB")}
+                            Paid on:{" "}
+                            {new Date(
+                              bill.paidDate || bill.date,
+                            ).toLocaleDateString("en-GB")}
                           </p>
                         )}
                       </div>
@@ -1151,10 +1173,15 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
                   <ul className="list-disc pl-5">
                     {(bill?.items || []).map((item, index) => (
-                      <li key={item?._id || index} className="text-sm text-gray-700">
+                      <li
+                        key={item?._id || index}
+                        className="text-sm text-gray-700"
+                      >
                         {item?.name} - Session: {item?.qty} × ₹
                         {money(item?.price)} = ₹
-                        {money(Number(item?.qty || 0) * Number(item?.price || 0))}
+                        {money(
+                          Number(item?.qty || 0) * Number(item?.price || 0),
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -1191,7 +1218,11 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                     <span className="font-medium text-gray-700">
                       Remaining Balance
                     </span>
-                    <b className={balance > 0 ? "text-red-700" : "text-green-700"}>
+                    <b
+                      className={
+                        balance > 0 ? "text-red-700" : "text-green-700"
+                      }
+                    >
                       ₹{money(balance)}
                     </b>
                   </div>
@@ -1203,7 +1234,11 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                     <button
                       onClick={() => handleEditInvoice(bill)}
                       disabled={refunded}
-                      title={refunded ? "A refunded invoice cannot be edited" : "Edit invoice"}
+                      title={
+                        refunded
+                          ? "A refunded invoice cannot be edited"
+                          : "Edit invoice"
+                      }
                       className="flex items-center justify-center gap-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-white py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <MdOutlineEdit size={17} />
@@ -1217,8 +1252,8 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                         refunded
                           ? "This invoice has already been refunded"
                           : refundableAmount <= 0
-                          ? "No received payment is available to refund"
-                          : "Process one-time refund"
+                            ? "No received payment is available to refund"
+                            : "Process one-time refund"
                       }
                       className="flex items-center justify-center gap-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -1270,7 +1305,10 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 id="refund-dialog-title" className="text-lg font-bold text-slate-900">
+                <h3
+                  id="refund-dialog-title"
+                  className="text-lg font-bold text-slate-900"
+                >
                   Process one-time refund
                 </h3>
                 <p className="mt-1 text-sm text-slate-500">
@@ -1298,12 +1336,19 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                 <b>₹{money(getPaidAmount(refundBill))}</b>
               </div>
               <div className="mt-1 flex justify-between border-t pt-2">
-                <span className="font-semibold text-slate-700">Maximum refundable</span>
-                <b className="text-emerald-700">₹{money(getRefundableAmount(refundBill))}</b>
+                <span className="font-semibold text-slate-700">
+                  Maximum refundable
+                </span>
+                <b className="text-emerald-700">
+                  ₹{money(getRefundableAmount(refundBill))}
+                </b>
               </div>
             </div>
 
-            <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="refund-amount">
+            <label
+              className="mb-1 block text-sm font-semibold text-slate-700"
+              htmlFor="refund-amount"
+            >
               Refund amount (₹)
             </label>
             <input
@@ -1318,7 +1363,10 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
               className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
 
-            <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="refund-method">
+            <label
+              className="mb-1 block text-sm font-semibold text-slate-700"
+              htmlFor="refund-method"
+            >
               Refund method
             </label>
             <select
@@ -1334,8 +1382,12 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
               <option value="Debit Card">Debit Card</option>
             </select>
 
-            <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="refund-reference">
-              Transaction/reference ID <span className="font-normal text-slate-400">(optional)</span>
+            <label
+              className="mb-1 block text-sm font-semibold text-slate-700"
+              htmlFor="refund-reference"
+            >
+              Transaction/reference ID{" "}
+              <span className="font-normal text-slate-400">(optional)</span>
             </label>
             <input
               id="refund-reference"
@@ -1345,7 +1397,10 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
               className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500"
             />
 
-            <label className="mb-1 block text-sm font-semibold text-slate-700" htmlFor="refund-reason">
+            <label
+              className="mb-1 block text-sm font-semibold text-slate-700"
+              htmlFor="refund-reason"
+            >
               Refund reason
             </label>
             <textarea
@@ -1359,9 +1414,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             />
 
             <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Important: This is a one-time refund. After it is successfully recorded,
-              this invoice cannot be refunded again, even if the refund is partial.
-              Only money actually received can be refunded.
+              Important: This is a one-time refund. After it is successfully
+              recorded, this invoice cannot be refunded again, even if the
+              refund is partial. Only money actually received can be refunded.
             </p>
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -49,6 +49,12 @@ const patientSchema = new mongoose.Schema(
       ref: "physiotherapist",
       default: [],
     },
+
+    doctorAssigned: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Employee",
+      default: null,
+    },
     //   is this all are assessment -> Neurological , Musculoskeletal , Obesity Management , Pilates
     assessment: {
       neurologicalFormId: {

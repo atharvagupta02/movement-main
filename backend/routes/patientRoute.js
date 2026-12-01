@@ -6,10 +6,11 @@ import {
   updatedPatientStatus,
   addDoctorSuggestion,
   assignEmployeesToPatient,
+  getActiveDoctors,
+  changeDoctor,
 } from "../controllers/patientController.js";
 
 import employeeAuth from "../middleware/employeeAuth.js";
-import adminOnly from "../middleware/adminOnly.js";
 
 import {
   writePermissionGuard,
@@ -57,11 +58,9 @@ patientRouter.post(
   addDoctorSuggestion,
 );
 
-patientRouter.put(
-  "/assignEmployees",
-  employeeAuth,
-  adminOnly,
-  assignEmployeesToPatient,
-);
+patientRouter.put("/assignEmployees", employeeAuth, assignEmployeesToPatient);
 
+patientRouter.get("/getActiveDoctors", employeeAuth, getActiveDoctors);
+
+patientRouter.put("/changeDoctor", employeeAuth, changeDoctor);
 export default patientRouter;
