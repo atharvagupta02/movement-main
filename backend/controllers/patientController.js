@@ -537,9 +537,31 @@ const assignEmployeesToPatient = async (req, res) => {
 
 const getActiveDoctors = async (req, res) => {
   try {
-    const role = req.userRole;
+    const employee = await Employee.findById(req.id).select(
+      "personalDetails.employeePost personalDetails.status",
+    );
 
-    if (!DOCTOR_MANAGEMENT_ROLES.includes(role)) {
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found",
+      });
+    }
+
+    const currentEmployeePost = String(
+      employee.personalDetails?.employeePost || "",
+    ).toLowerCase();
+
+    const isSuperAdmin =
+      currentEmployeePost.includes("super admin") ||
+      currentEmployeePost.includes("superadmin");
+
+    const isFounder =
+      currentEmployeePost.includes("founder") &&
+      !currentEmployeePost.includes("co-founder") &&
+      !currentEmployeePost.includes("cofounder");
+
+    if (!isSuperAdmin && !isFounder) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to manage doctors",
@@ -589,9 +611,32 @@ const getActiveDoctors = async (req, res) => {
 const changeDoctor = async (req, res) => {
   try {
     const { patientId, doctorId } = req.body;
-    const role = req.userRole;
 
-    if (!DOCTOR_MANAGEMENT_ROLES.includes(role)) {
+    const employee = await Employee.findById(req.id).select(
+      "personalDetails.employeePost personalDetails.status",
+    );
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found",
+      });
+    }
+
+    const currentEmployeePost = String(
+      employee.personalDetails?.employeePost || "",
+    ).toLowerCase();
+
+    const isSuperAdmin =
+      currentEmployeePost.includes("super admin") ||
+      currentEmployeePost.includes("superadmin");
+
+    const isFounder =
+      currentEmployeePost.includes("founder") &&
+      !currentEmployeePost.includes("co-founder") &&
+      !currentEmployeePost.includes("cofounder");
+
+    if (!isSuperAdmin && !isFounder) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to change doctor",
