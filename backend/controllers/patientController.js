@@ -1,3 +1,4 @@
+import { getUserRole, ROLES } from "../utils/roleCheck.js";
 import Patient from "../models/patientModel.js";
 import enquiryModel from "../models/enquiryModels.js";
 import Counter from "../models/counterModel.js";
@@ -538,7 +539,7 @@ const assignEmployeesToPatient = async (req, res) => {
 const getActiveDoctors = async (req, res) => {
   try {
     const employee = await Employee.findById(req.id).select(
-      "personalDetails.employeePost personalDetails.status",
+      "personalDetails.email personalDetails.employeePost personalDetails.status",
     );
 
     if (!employee) {
@@ -548,20 +549,9 @@ const getActiveDoctors = async (req, res) => {
       });
     }
 
-    const currentEmployeePost = String(
-      employee.personalDetails?.employeePost || "",
-    ).toLowerCase();
+    const callerRole = getUserRole(employee);
 
-    const isSuperAdmin =
-      currentEmployeePost.includes("super admin") ||
-      currentEmployeePost.includes("superadmin");
-
-    const isFounder =
-      currentEmployeePost.includes("founder") &&
-      !currentEmployeePost.includes("co-founder") &&
-      !currentEmployeePost.includes("cofounder");
-
-    if (!isSuperAdmin && !isFounder) {
+    if (callerRole !== ROLES.SUPERADMIN && callerRole !== ROLES.FOUNDER) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to manage doctors",
@@ -613,7 +603,7 @@ const changeDoctor = async (req, res) => {
     const { patientId, doctorId } = req.body;
 
     const employee = await Employee.findById(req.id).select(
-      "personalDetails.employeePost personalDetails.status",
+      "personalDetails.email personalDetails.employeePost personalDetails.status",
     );
 
     if (!employee) {
@@ -623,20 +613,9 @@ const changeDoctor = async (req, res) => {
       });
     }
 
-    const currentEmployeePost = String(
-      employee.personalDetails?.employeePost || "",
-    ).toLowerCase();
+    const callerRole = getUserRole(employee);
 
-    const isSuperAdmin =
-      currentEmployeePost.includes("super admin") ||
-      currentEmployeePost.includes("superadmin");
-
-    const isFounder =
-      currentEmployeePost.includes("founder") &&
-      !currentEmployeePost.includes("co-founder") &&
-      !currentEmployeePost.includes("cofounder");
-
-    if (!isSuperAdmin && !isFounder) {
+    if (callerRole !== ROLES.SUPERADMIN && callerRole !== ROLES.FOUNDER) {
       return res.status(403).json({
         success: false,
         message: "You do not have permission to change doctor",
