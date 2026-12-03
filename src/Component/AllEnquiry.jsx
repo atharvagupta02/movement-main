@@ -2336,6 +2336,24 @@ const toDateInputValue = (value) => {
   return local.toISOString().slice(0, 10);
 };
 
+// Latest follow-up of an enquiry: the highest-numbered followUpN that has a
+// date or a note (follow-ups are added in order: 1, 2, 3 ...).
+const getLatestFollowUp = (entry) => {
+  if (!entry) return null;
+  let latest = null;
+  Object.keys(entry).forEach((key) => {
+    const match = key.match(/^followUp(\d+)$/);
+    const noteMatch = key.match(/^followUpNote(\d+)$/);
+    const number = Number((match || noteMatch || [])[1]);
+    if (!number) return;
+    const date = entry[`followUp${number}`];
+    const note = String(entry[`followUpNote${number}`] || "").trim();
+    if (!date && !note) return;
+    if (!latest || number > latest.number) latest = { number, date, note };
+  });
+  return latest;
+};
+
 const TABS = [
   { key: "all", label: "All" },
   { key: "lead", label: "Leads" },
@@ -3480,7 +3498,7 @@ const AllEnquiry = () => {
                   </th>
 
                   <th className="hidden px-3 py-3 font-semibold xl:table-cell">
-                    Remark
+                    Follow up
                   </th>
 
                   <th className="hidden px-3 py-3 font-semibold sm:table-cell">
@@ -3530,12 +3548,31 @@ const AllEnquiry = () => {
                       <p className="truncate">{entry.chiefComplaint || "-"}</p>
                     </td>
 
-                    <td className="hidden max-w-[200px] px-3 py-3.5 text-slate-600 xl:table-cell">
-                      <p className="truncate">
-                        {entry?.remark || (
-                          <span className="text-slate-300">-</span>
-                        )}
-                      </p>
+                    <td className="hidden max-w-[220px] px-3 py-3.5 text-slate-600 xl:table-cell">
+                      {(() => {
+                        const latest = hasFollowUp
+                          ? getLatestFollowUp(entry)
+                          : null;
+                        if (!latest) {
+                          return <span className="text-slate-300">-</span>;
+                        }
+                        return (
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-semibold text-slate-700">
+                              Follow-up {latest.number}
+                              {latest.date ? ` · ${fmtDate(latest.date)}` : ""}
+                            </p>
+                            {latest.note && (
+                              <p
+                                className="truncate text-xs text-slate-500"
+                                title={latest.note}
+                              >
+                                {latest.note}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     <td className="hidden whitespace-nowrap px-3 py-3.5 text-slate-500 sm:table-cell">
