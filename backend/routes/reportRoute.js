@@ -3,6 +3,7 @@ import {
   createBill,
   getBill,
   processRefund,
+  recordBillPayment,
   getRefunds,
   getInvestments,
   createInvestment,
@@ -33,6 +34,7 @@ import employeeAuth from "../middleware/employeeAuth.js";
 import adminOnly from "../middleware/adminOnly.js";
 import {
   writePermissionGuard,
+  editPermissionGuard,
   deletePermissionGuard,
 } from "../middleware/roleGuard.js";
 
@@ -66,6 +68,14 @@ reportRouter.delete(
   employeeAuth,
   deletePermissionGuard,
   deleteBill,
+);
+
+/* Record a later payment on a partially paid bill (Super Admin, Founder, Accountant) */
+reportRouter.post(
+  "/bill/:id/payment",
+  employeeAuth,
+  editPermissionGuard,
+  recordBillPayment,
 );
 
 /* Refunds */

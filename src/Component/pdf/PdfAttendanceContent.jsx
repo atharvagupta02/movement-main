@@ -159,15 +159,7 @@
 
 // export default PdfAttendanceContent;
 
-
-
-import {
-  View,
-  Text,
-  StyleSheet,
-} from "@react-pdf/renderer";
-
-import PdfTemplate, { pdfStyles } from "./PdfTemplate";
+import { View, Text, StyleSheet } from "@react-pdf/renderer";
 
 const BLUE = "#0B4BAA";
 const CYAN = "#00C2CB";
@@ -205,7 +197,6 @@ const styles = StyleSheet.create({
     marginBottom: 17,
   },
 
-  // PATIENT INFORMATION
   sectionHeading: {
     fontSize: 9,
     fontWeight: "bold",
@@ -256,7 +247,6 @@ const styles = StyleSheet.create({
     color: INK,
   },
 
-  // ATTENDANCE SUMMARY
   summaryContainer: {
     flexDirection: "row",
     marginBottom: 17,
@@ -296,7 +286,10 @@ const styles = StyleSheet.create({
     color: "#D64A4A",
   },
 
-  // ATTENDANCE TABLE
+  leaveValue: {
+    color: "#C27A00",
+  },
+
   table: {
     width: "100%",
     borderWidth: 1,
@@ -361,6 +354,10 @@ const styles = StyleSheet.create({
     color: "#D64A4A",
   },
 
+  leave: {
+    color: "#C27A00",
+  },
+
   otherStatus: {
     color: BLUE,
   },
@@ -372,7 +369,6 @@ const styles = StyleSheet.create({
     padding: 20,
   },
 
-  // TABLE FOOTER
   tableFooter: {
     flexDirection: "row",
     backgroundColor: HEAD,
@@ -406,7 +402,9 @@ const formatDate = (value) => {
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return String(value);
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
 
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -416,218 +414,192 @@ const formatDate = (value) => {
   });
 };
 
-const PdfAttendanceContent = ({ attendance = [], patient = {} }) => {
-  const records = Array.isArray(attendance) ? attendance : [];
+const PdfAttendanceContent = ({
+  attendance = [],
+  patient = {},
+  month = "",
+}) => {
+  const records = Array.isArray(attendance)
+    ? attendance.map((item) => ({
+        _id: item?._id,
+        id: item?.id,
+        date: item?.date,
+        status: item?.status,
+      }))
+    : [];
 
   const totalDays = records.length;
 
   const presentCount = records.filter(
-    (item) => item?.status === "Present"
+    (item) => item?.status === "Present",
   ).length;
 
   const absentCount = records.filter(
-    (item) => item?.status === "Absent"
+    (item) => item?.status === "Absent",
   ).length;
 
-  const otherCount = totalDays - presentCount - absentCount;
+  const leaveCount = records.filter((item) => item?.status === "Leave").length;
 
   return (
-    <PdfTemplate showHeader={true} showSignature={true}>
-      <View style={styles.container}>
+    <View style={styles.container}>
+      <Text style={styles.eyebrow}>PATIENT RECORDS / ATTENDANCE</Text>
 
-        {/* DOCUMENT TITLE */}
-        <View>
-          <Text style={styles.eyebrow}>
-            PATIENT RECORDS / ATTENDANCE
-          </Text>
+      <Text style={styles.title}>Attendance Report</Text>
 
-          <Text style={styles.title}>
-            Attendance Report
-          </Text>
+      <Text style={styles.subtitle}>
+        {month
+          ? `Patient attendance history for ${new Date(
+              `${month}-01T00:00:00+05:30`,
+            ).toLocaleDateString("en-IN", {
+              month: "long",
+              year: "numeric",
+              timeZone: "Asia/Kolkata",
+            })}.`
+          : "Patient attendance history and session records maintained by Movement Rehab Center LLP."}
+      </Text>
 
-          <Text style={styles.subtitle}>
-            Patient attendance history and session records
-            maintained by Movement Rehab Center LLP.
-          </Text>
-        </View>
+      <Text style={styles.sectionHeading}>PATIENT INFORMATION</Text>
 
-        {/* PATIENT INFORMATION */}
-        <Text style={styles.sectionHeading}>
-          PATIENT INFORMATION
-        </Text>
+      <View style={styles.patientCard}>
+        <View style={styles.patientGrid}>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>PATIENT ID</Text>
+            <Text style={styles.fieldValue}>{patient?.patientId || "—"}</Text>
+          </View>
 
-        <View style={styles.patientCard}>
-          <View style={styles.patientGrid}>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>PATIENT NAME</Text>
+            <Text style={styles.fieldValue}>
+              {patient?.name || patient?.fullName || "—"}
+            </Text>
+          </View>
 
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>PATIENT ID</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.patientId || "—"}
-              </Text>
-            </View>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>AGE</Text>
+            <Text style={styles.fieldValue}>{patient?.age || "—"}</Text>
+          </View>
 
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>PATIENT NAME</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.name || "—"}
-              </Text>
-            </View>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>GENDER</Text>
+            <Text style={styles.fieldValue}>{patient?.gender || "—"}</Text>
+          </View>
 
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>AGE</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.age || "—"}
-              </Text>
-            </View>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>CONTACT NUMBER</Text>
+            <Text style={styles.fieldValue}>
+              {patient?.contactNumber || "—"}
+            </Text>
+          </View>
 
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>GENDER</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.gender || "—"}
-              </Text>
-            </View>
+          <View style={styles.patientField}>
+            <Text style={styles.fieldLabel}>ADDRESS</Text>
+            <Text style={styles.fieldValue}>{patient?.address || "—"}</Text>
+          </View>
 
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>CONTACT NUMBER</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.contactNumber || "—"}
-              </Text>
-            </View>
-
-            <View style={styles.patientField}>
-              <Text style={styles.fieldLabel}>ADDRESS</Text>
-              <Text style={styles.fieldValue}>
-                {patient?.address || "—"}
-              </Text>
-            </View>
-
-            <View style={styles.fullField}>
-              <Text style={styles.fieldLabel}>
-                CHIEF COMPLAINT
-              </Text>
-              <Text style={styles.fieldValue}>
-                {patient?.chiefComplaint || "—"}
-              </Text>
-            </View>
-
+          <View style={styles.fullField}>
+            <Text style={styles.fieldLabel}>CHIEF COMPLAINT</Text>
+            <Text style={styles.fieldValue}>
+              {patient?.chiefComplaint || "—"}
+            </Text>
           </View>
         </View>
-
-        {/* ATTENDANCE SUMMARY */}
-        <Text style={styles.sectionHeading}>
-          ATTENDANCE OVERVIEW
-        </Text>
-
-        <View style={styles.summaryContainer}>
-
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryLabel}>
-              Total Sessions
-            </Text>
-            <Text style={styles.summaryValue}>
-              {totalDays}
-            </Text>
-          </View>
-
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryLabel}>
-              Present
-            </Text>
-            <Text style={[styles.summaryValue, styles.presentValue]}>
-              {presentCount}
-            </Text>
-          </View>
-
-          <View style={[styles.summaryCard, styles.summaryCardLast]}>
-            <Text style={styles.summaryLabel}>
-              Absent
-            </Text>
-            <Text style={[styles.summaryValue, styles.absentValue]}>
-              {absentCount}
-            </Text>
-          </View>
-
-        </View>
-
-        {/* ATTENDANCE HISTORY */}
-        <Text style={styles.sectionHeading}>
-          DAILY ATTENDANCE HISTORY
-        </Text>
-
-        <View style={styles.table}>
-
-          {/* TABLE HEADER */}
-          <View style={styles.tableHeader} fixed>
-            <Text style={[styles.headerCell, styles.dateColumn]}>
-              SESSION DATE
-            </Text>
-
-            <Text style={[styles.headerCell, styles.statusColumn]}>
-              ATTENDANCE STATUS
-            </Text>
-          </View>
-
-          {/* TABLE ROWS */}
-          {records.length > 0 ? (
-            records.map((item, index) => {
-              const status = item?.status || "Not marked";
-
-              const statusStyle =
-                status === "Present"
-                  ? styles.present
-                  : status === "Absent"
-                  ? styles.absent
-                  : styles.otherStatus;
-
-              return (
-                <View
-                  key={item?._id || item?.id || index}
-                  style={[
-                    styles.tableRow,
-                    index % 2 === 1 && styles.alternateRow,
-                  ]}
-                  wrap={false}
-                >
-                  <Text style={styles.dateCell}>
-                    {formatDate(item?.date)}
-                  </Text>
-
-                  <Text style={[styles.statusCell, statusStyle]}>
-                    {status}
-                  </Text>
-                </View>
-              );
-            })
-          ) : (
-            <View style={styles.tableRow}>
-              <Text style={styles.emptyText}>
-                No attendance records available.
-              </Text>
-            </View>
-          )}
-
-          {/* TABLE SUMMARY */}
-          <View style={styles.tableFooter} wrap={false}>
-            <Text style={styles.footerCell}>
-              Total: {totalDays} Sessions
-            </Text>
-
-            <Text style={[styles.footerCell, styles.footerRight]}>
-              Present: {presentCount} | Absent: {absentCount}
-            </Text>
-          </View>
-
-        </View>
-
-        {/* DOCUMENT NOTE */}
-        <Text style={styles.note}>
-          This report contains the attendance records maintained
-          by Movement Rehab Center LLP. Please contact the clinic
-          for any corrections or clarification.
-        </Text>
-
       </View>
-    </PdfTemplate>
+
+      <Text style={styles.sectionHeading}>ATTENDANCE OVERVIEW</Text>
+
+      <View style={styles.summaryContainer}>
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryLabel}>Total Sessions</Text>
+          <Text style={styles.summaryValue}>{totalDays}</Text>
+        </View>
+
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryLabel}>Present</Text>
+          <Text style={[styles.summaryValue, styles.presentValue]}>
+            {presentCount}
+          </Text>
+        </View>
+
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryLabel}>Absent</Text>
+          <Text style={[styles.summaryValue, styles.absentValue]}>
+            {absentCount}
+          </Text>
+        </View>
+
+        <View style={[styles.summaryCard, styles.summaryCardLast]}>
+          <Text style={styles.summaryLabel}>Leave</Text>
+          <Text style={[styles.summaryValue, styles.leaveValue]}>
+            {leaveCount}
+          </Text>
+        </View>
+      </View>
+
+      <Text style={styles.sectionHeading}>DAILY ATTENDANCE HISTORY</Text>
+
+      <View style={styles.table}>
+        <View style={styles.tableHeader} fixed>
+          <Text style={[styles.headerCell, styles.dateColumn]}>
+            SESSION DATE
+          </Text>
+
+          <Text style={[styles.headerCell, styles.statusColumn]}>
+            ATTENDANCE STATUS
+          </Text>
+        </View>
+
+        {records.length > 0 ? (
+          records.map((item, index) => {
+            const status = item?.status || "Not marked";
+
+            const statusStyle =
+              status === "Present"
+                ? styles.present
+                : status === "Absent"
+                  ? styles.absent
+                  : status === "Leave"
+                    ? styles.leave
+                    : styles.otherStatus;
+
+            return (
+              <View
+                key={item?._id || item?.id || index}
+                style={[
+                  styles.tableRow,
+                  index % 2 === 1 && styles.alternateRow,
+                ]}
+                wrap={false}
+              >
+                <Text style={styles.dateCell}>{formatDate(item.date)}</Text>
+
+                <Text style={[styles.statusCell, statusStyle]}>{status}</Text>
+              </View>
+            );
+          })
+        ) : (
+          <View style={styles.tableRow}>
+            <Text style={styles.emptyText}>
+              No attendance records available.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.tableFooter} wrap={false}>
+          <Text style={styles.footerCell}>Total: {totalDays} Sessions</Text>
+
+          <Text style={[styles.footerCell, styles.footerRight]}>
+            Present: {presentCount} | Absent: {absentCount} | Leave:{" "}
+            {leaveCount}
+          </Text>
+        </View>
+      </View>
+
+      <Text style={styles.note}>
+        This report contains the attendance records maintained by Movement Rehab
+        Center LLP. Please contact the clinic for any corrections or
+        clarification.
+      </Text>
+    </View>
   );
 };
 

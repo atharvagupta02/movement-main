@@ -388,6 +388,9 @@ const PatientDetails = () => {
     () => getUserRole(currentEmployee),
     [currentEmployee],
   );
+  console.log("Current Employee:", currentEmployee);
+  console.log("Current Role:", currentRole);
+  console.log("Employee Post:", currentEmployee?.personalDetails?.employeePost);
 
   const canChangeDoctor =
     currentRole === ROLES.SUPERADMIN || currentRole === ROLES.FOUNDER;

@@ -719,6 +719,17 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
   const [refundReference, setRefundReference] = useState("");
   const [refundSaving, setRefundSaving] = useState(false);
 
+  // Record a later payment on a bill that is not fully paid
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const [payBill, setPayBill] = useState(null);
+  const [payAmount, setPayAmount] = useState("");
+  const [payDate, setPayDate] = useState(todayStr());
+  const [payMode, setPayMode] = useState("Cash");
+  const [payReference, setPayReference] = useState("");
+  const [payNote, setPayNote] = useState("");
+  const [paySaving, setPaySaving] = useState(false);
+  const [payError, setPayError] = useState("");
+
   const totalPresent = (attendance || []).filter(
     (a) => a?.status === "Present",
   ).length;
@@ -855,14 +866,109 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
     if (isBillPaid(bill)) return total;
 
-    return Math.min(
-      total,
-      Number(bill?.advancePayment || 0) + Number(bill?.amountInWallet || 0),
-    );
+    // Money actually received so far. (amountInWallet holds the still-due
+    // balance on bills made from the new bill screen, so it is not added.)
+    return Math.min(total, Number(bill?.advancePayment || 0));
   };
 
   const getBalance = (bill) =>
     Math.max(0, Number(bill?.total || 0) - getPaidAmount(bill));
+
+  // Display state: the database only stores Paid / Unpaid, so a bill that is
+  // unpaid but has money received against it is shown as "Partially Paid".
+  const getPaymentLabel = (bill) => {
+    if (isBillPaid(bill)) return "Paid";
+    return getPaidAmount(bill) > 0 ? "Partially Paid" : "Unpaid";
+  };
+
+  const openPayment = (bill) => {
+    setPayBill(bill);
+    setPayAmount(String(getBalance(bill)));
+    setPayDate(todayStr());
+    setPayMode("Cash");
+    setPayReference("");
+    setPayNote("");
+    setPayError("");
+  };
+
+  const closePayment = () => {
+    if (paySaving) return;
+    setPayBill(null);
+    setPayError("");
+  };
+
+  const handlePaymentSubmit = async (e) => {
+    e.preventDefault();
+    if (!payBill || paySaving) return;
+
+    const amount = Number(payAmount);
+    const outstanding = getBalance(payBill);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPayError("Enter a valid payment amount.");
+      return;
+    }
+    if (amount > outstanding + 0.005) {
+      setPayError(
+        `Amount cannot be more than the outstanding ₹${money(outstanding)}.`,
+      );
+      return;
+    }
+    if (!payDate) {
+      setPayError("Select the payment date.");
+      return;
+    }
+    if (payDate > todayStr()) {
+      setPayError("Payment date cannot be in the future.");
+      return;
+    }
+
+    setPaySaving(true);
+    setPayError("");
+    try {
+      const token =
+        localStorage.getItem("webapptoken") || localStorage.getItem("token");
+      const response = await fetch(
+        `${API}/api/report/bill/${payBill._id}/payment`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            token: token || "",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            amount,
+            date: payDate,
+            mode: payMode,
+            reference: payReference.trim(),
+            note: payNote.trim(),
+          }),
+        },
+      );
+
+      const contentType = response.headers.get("content-type");
+      let result;
+      if (contentType && contentType.includes("application/json")) {
+        result = await response.json();
+      } else {
+        const text = await response.text();
+        throw new Error(text || `Server error (${response.status})`);
+      }
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || "Unable to record payment.");
+      }
+
+      setPayBill(null);
+      await fetchData();
+      alert(result.message || "Payment recorded.");
+    } catch (error) {
+      console.error("Record payment failed:", error);
+      setPayError(error.message || "Unable to record payment.");
+    } finally {
+      setPaySaving(false);
+    }
+  };
 
   // A bill may be refunded only once. Partial refunds are also final.
   const hasRefund = (bill) =>
@@ -1046,6 +1152,11 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             const refunded = hasRefund(bill);
             const refundedAmount = getRefundedAmount(bill);
             const refundableAmount = getRefundableAmount(bill);
+            const paymentLabel = getPaymentLabel(bill);
+            const partial = paymentLabel === "Partially Paid";
+            const history = Array.isArray(bill?.paymentHistory)
+              ? bill.paymentHistory
+              : [];
 
             return (
               <div
@@ -1133,10 +1244,14 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                       <div>
                         <p
                           className={`text-sm font-medium ${
-                            paid ? "text-green-600" : "text-red-500"
+                            paid
+                              ? "text-green-600"
+                              : partial
+                                ? "text-amber-600"
+                                : "text-red-500"
                           }`}
                         >
-                          Payment Status: {bill?.paymentStatus || "Unpaid"}
+                          Payment Status: {paymentLabel}
                         </p>
                         {paid && (bill?.paidDate || bill?.date) && (
                           <p className="text-xs text-gray-500">
@@ -1228,6 +1343,44 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                   </div>
                 </div>
 
+                {/* Later payments received on this bill */}
+                {history.length > 0 && (
+                  <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="mb-1 text-sm font-semibold text-gray-800">
+                      Payments received later
+                    </p>
+                    <ul className="space-y-1">
+                      {history.map((h, i) => (
+                        <li
+                          key={h?._id || i}
+                          className="flex items-center justify-between text-xs text-gray-700"
+                        >
+                          <span>
+                            {h?.date
+                              ? new Date(h.date).toLocaleDateString("en-GB")
+                              : "-"}
+                            {h?.mode ? ` · ${h.mode}` : ""}
+                            {h?.reference ? ` · ${h.reference}` : ""}
+                          </span>
+                          <b className="text-green-700">₹{money(h?.amount)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Record the remaining payment */}
+                {userCanEdit && !paid && !refunded && balance > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openPayment(bill)}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-emerald-600 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    <MdCurrencyRupee size={17} />
+                    Record payment
+                  </button>
+                )}
+
                 {/* Invoice Actions */}
                 {userCanEdit && (
                   <div className="grid grid-cols-1 gap-1 mt-4">
@@ -1287,6 +1440,187 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
           })
         )}
       </div>
+
+      {payBill && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4"
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closePayment();
+          }}
+        >
+          <form
+            onSubmit={handlePaymentSubmit}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-dialog-title"
+            className="w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl"
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="payment-dialog-title"
+                  className="text-lg font-bold text-slate-900"
+                >
+                  Record payment
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Invoice {payBill.billNumber} · {payBill.customer}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closePayment}
+                disabled={paySaving}
+                aria-label="Close payment form"
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <MdClose size={22} />
+              </button>
+            </div>
+
+            <div className="mb-4 rounded-lg bg-slate-50 p-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Total invoice</span>
+                <b>₹{money(payBill.total)}</b>
+              </div>
+              <div className="mt-1 flex justify-between">
+                <span className="text-slate-600">Received so far</span>
+                <b>₹{money(getPaidAmount(payBill))}</b>
+              </div>
+              <div className="mt-1 flex justify-between border-t pt-2">
+                <span className="font-semibold text-slate-700">
+                  Outstanding balance
+                </span>
+                <b className="text-red-700">₹{money(getBalance(payBill))}</b>
+              </div>
+            </div>
+
+            {payError && (
+              <p
+                role="alert"
+                className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              >
+                {payError}
+              </p>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                  htmlFor="pay-amount"
+                >
+                  Payment amount (₹)
+                </label>
+                <input
+                  id="pay-amount"
+                  type="number"
+                  min="0.01"
+                  max={getBalance(payBill)}
+                  step="0.01"
+                  required
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                  htmlFor="pay-date"
+                >
+                  Payment date
+                </label>
+                <input
+                  id="pay-date"
+                  type="date"
+                  max={todayStr()}
+                  required
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                  htmlFor="pay-mode"
+                >
+                  Payment mode
+                </label>
+                <select
+                  id="pay-mode"
+                  value={payMode}
+                  onChange={(e) => setPayMode(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Credit Card">Credit Card</option>
+                  <option value="Debit Card">Debit Card</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  className="mb-1 block text-sm font-semibold text-slate-700"
+                  htmlFor="pay-reference"
+                >
+                  Transaction ID{" "}
+                  <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <input
+                  id="pay-reference"
+                  value={payReference}
+                  onChange={(e) => setPayReference(e.target.value)}
+                  placeholder="UPI / bank reference"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            <label
+              className="mb-1 mt-4 block text-sm font-semibold text-slate-700"
+              htmlFor="pay-note"
+            >
+              Note{" "}
+              <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <input
+              id="pay-note"
+              value={payNote}
+              onChange={(e) => setPayNote(e.target.value)}
+              className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500"
+            />
+
+            {Number(payAmount) > 0 &&
+              Number(payAmount) >= getBalance(payBill) - 0.005 && (
+                <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  This clears the full balance, so the bill will be marked Paid.
+                </p>
+              )}
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closePayment}
+                disabled={paySaving}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={paySaving}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {paySaving ? "Saving..." : "Save payment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {refundBill && (
         <div

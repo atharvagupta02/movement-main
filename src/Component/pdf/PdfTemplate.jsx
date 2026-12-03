@@ -1,7 +1,3 @@
-
-
-
-
 import {
   Document,
   Page,
@@ -328,16 +324,9 @@ const styles = StyleSheet.create({
   },
 });
 
-const PdfTemplate = ({
-  children,
-  showHeader = true,
-  showSignature = true,
-}) => {
+const PdfTemplate = ({ children, showHeader = true, showSignature = true }) => {
   return (
-    <Document
-      title="Movement Rehab Center LLP"
-
-    >
+    <Document title="Movement Rehab Center LLP">
       <Page size="A4" style={styles.page} wrap>
         {/* Page identity */}
         <View style={styles.topNavy} fixed />
@@ -347,16 +336,12 @@ const PdfTemplate = ({
         <View style={styles.header} fixed>
           <View style={styles.headerRow}>
             <View style={styles.brandColumn}>
-              <Image
-                src="/logo2.jpeg"
-                style={styles.logo}
-              />
+              <Image src="/logo2.jpeg" style={styles.logo} />
 
               <Text style={styles.brandCaption}>
                 PHYSIOTHERAPY & REHABILITATION
               </Text>
             </View>
-
           </View>
 
           <View style={styles.headerRule} />
@@ -364,9 +349,7 @@ const PdfTemplate = ({
         </View>
 
         {/* Existing document content — unchanged */}
-        <View style={styles.content}>
-          {children}
-        </View>
+        <View style={styles.content}>{children}</View>
 
         {/* Signature */}
         {showSignature && (
@@ -375,17 +358,11 @@ const PdfTemplate = ({
 
             <View style={styles.signatureLine} />
 
-            <Text style={styles.signatureLabel}>
-              AUTHORIZED SIGNATURE
-            </Text>
+            <Text style={styles.signatureLabel}>AUTHORIZED SIGNATURE</Text>
 
-            <Text style={styles.signatureName}>
-              Dr. Mayank Gupta (PT)
-            </Text>
+            <Text style={styles.signatureName}>Dr. Mayank Gupta (PT)</Text>
 
-            <Text style={styles.signatureRole}>
-              Physiotherapist
-            </Text>
+            <Text style={styles.signatureRole}>Physiotherapist</Text>
           </View>
         )}
 
@@ -395,9 +372,7 @@ const PdfTemplate = ({
 
           <View style={styles.footerMain}>
             <View style={styles.footerLeft}>
-              <Text style={styles.footerBrand}>
-                MOVEMENT REHAB Center LLP
-              </Text>
+              <Text style={styles.footerBrand}>MOVEMENT REHAB Center LLP</Text>
 
               <Text style={styles.footerAddress}>
                 Akhand Param Dham, Near NDP's School
@@ -409,9 +384,7 @@ const PdfTemplate = ({
             </View>
 
             <View style={styles.footerRight}>
-              <Text style={styles.footerContact}>
-                +91 6262 666 558
-              </Text>
+              <Text style={styles.footerContact}>+91 6262 666 558</Text>
 
               <Text style={styles.footerEmail}>
                 movementrehab.help@gmail.com
@@ -420,9 +393,7 @@ const PdfTemplate = ({
           </View>
 
           <View style={styles.footerBottom}>
-            <Text style={styles.footerTagline}>
-              MOVE BETTER. LIVE BETTER.
-            </Text>
+            <Text style={styles.footerTagline}>MOVE BETTER. LIVE BETTER.</Text>
 
             <Text
               style={styles.pageNumber}
@@ -439,4 +410,3 @@ const PdfTemplate = ({
 
 export default PdfTemplate;
 export { styles as pdfStyles };
-

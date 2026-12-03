@@ -15,6 +15,17 @@ const refundSubSchema = new mongoose.Schema({
   reference: { type: String, default: "" },
 });
 
+// One entry per extra payment received after the bill was created
+// (e.g. the patient clears the remaining balance of a Partially Paid bill).
+const paymentEntrySchema = new mongoose.Schema({
+  amount: { type: Number, required: true },
+  date: { type: Date, required: true },
+  mode: { type: String, default: "Cash" },
+  reference: { type: String, default: "" },
+  note: { type: String, default: "" },
+  recordedAt: { type: Date, default: Date.now },
+});
+
 const billSchema = new mongoose.Schema(
   {
     billNumber: { type: String, required: true },
@@ -40,6 +51,7 @@ const billSchema = new mongoose.Schema(
       required: true,
     },
     paidDate: { type: Date },
+    paymentHistory: [paymentEntrySchema],
     items: [itemSchema],
 
     // amount
@@ -97,7 +109,7 @@ const billSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 const Bill = mongoose.model("Bill", billSchema);

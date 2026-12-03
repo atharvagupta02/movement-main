@@ -1019,6 +1019,130 @@ const processRefund = async (req, res) => {
   }
 };
 
+/**
+ * Record an additional payment against a bill that is not fully paid yet.
+ * POST /api/report/bill/:id/payment   body: { amount, date, mode, reference, note }
+ *
+ * "Received so far" is bill.advancePayment (same figure refunds and the
+ * Bills page use). When the received amount reaches the bill total the bill
+ * is switched to Paid automatically and paidDate is set to the payment date.
+ */
+const recordBillPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const amount = Math.round(Number(req.body.amount) * 100) / 100;
+    const mode = String(req.body.mode || "Cash").trim() || "Cash";
+    const reference = String(req.body.reference || "").trim();
+    const note = String(req.body.note || "").trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Enter a valid payment amount." });
+    }
+
+    const paymentDate = req.body.date ? new Date(req.body.date) : new Date();
+    if (Number.isNaN(paymentDate.getTime())) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Enter a valid payment date." });
+    }
+    if (paymentDate.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment date cannot be in the future.",
+      });
+    }
+
+    const bill = await billModel.findById(id);
+    if (!bill) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Bill not found" });
+    }
+    if (bill.paymentStatus === "Paid") {
+      return res
+        .status(400)
+        .json({ success: false, message: "This bill is already fully paid." });
+    }
+    if (
+      bill.refundStatus ||
+      Number(bill.refundedAmount || bill.refundAmount || 0) > 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payments cannot be added to a refunded bill.",
+      });
+    }
+
+    const total = Number(bill.total || 0);
+    const receivedBefore = Math.min(Number(bill.advancePayment || 0), total);
+    const outstanding = Math.round((total - receivedBefore) * 100) / 100;
+
+    if (amount > outstanding + 0.005) {
+      return res.status(400).json({
+        success: false,
+        message: `Amount cannot exceed the outstanding balance of ₹${outstanding}.`,
+      });
+    }
+
+    const receivedAfter = Math.round((receivedBefore + amount) * 100) / 100;
+    const balanceAfter = Math.max(
+      0,
+      Math.round((total - receivedAfter) * 100) / 100,
+    );
+    const fullyPaid = balanceAfter <= 0.005;
+
+    const set = {
+      advancePayment: receivedAfter,
+      // Bills created from the new bill screen keep the due balance here.
+      amountInWallet: fullyPaid ? 0 : balanceAfter,
+    };
+    if (fullyPaid) {
+      set.paymentStatus = "Paid";
+      set.paidDate = paymentDate;
+    }
+
+    // The advancePayment match makes this safe if two people record a
+    // payment at the same moment: the second one fails instead of overwriting.
+    const updated = await billModel.findOneAndUpdate(
+      {
+        _id: id,
+        paymentStatus: { $ne: "Paid" },
+        advancePayment: bill.advancePayment,
+      },
+      {
+        $set: set,
+        $push: {
+          paymentHistory: { amount, date: paymentDate, mode, reference, note },
+        },
+      },
+      { new: true },
+    );
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This bill was just updated by someone else. Refresh and try again.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: fullyPaid
+        ? "Payment recorded. The bill is now fully paid."
+        : "Payment recorded.",
+      bill: updated,
+    });
+  } catch (err) {
+    console.error("recordBillPayment error:", err);
+    return res
+      .status(500)
+      .json({ success: false, message: "Server error", error: err.message });
+  }
+};
+
 const getRefunds = async (req, res) => {
   try {
     const month = toNum(req.query.month);
@@ -1203,6 +1327,7 @@ export {
   updateBill,
   deleteBill,
   processRefund,
+  recordBillPayment,
   getRefunds,
   getInvestments,
   createInvestment,
