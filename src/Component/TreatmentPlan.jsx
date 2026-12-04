@@ -16,7 +16,6 @@ const TreatmentPlan = () => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     exercises: "",
-    progressionStrategy: "",
   });
 
   const [activeRecords, setActiveRecords] = useState([]);
@@ -46,13 +45,12 @@ const TreatmentPlan = () => {
   };
 
   useEffect(() => {
-    const forms = patient?.treatment;
+    const forms = patient?.treatment || [];
     // console.log("forms", forms);
-    if (forms?.length) {
+    if (forms.length) {
       setFormData((prev) => ({
         ...prev,
-        exercises: forms[0]?.exercises,
-        progressionStrategy: forms[0]?.progressionStrategy,
+        exercises: forms[0]?.exercises || "",
       }));
     }
     setActiveRecords([...forms].reverse());
@@ -69,9 +67,7 @@ const TreatmentPlan = () => {
     setLoading(true);
     try {
       const response = await fetch(
-        `${
-          import.meta.env.VITE_BACKEND_URL
-        }/api/treatmentPlan/createTreatmentPlane`,
+        `${import.meta.env.VITE_BACKEND_URL}/api/treatmentPlan/createTreatmentPlane`,
         {
           method: "POST",
           headers: {
@@ -85,7 +81,7 @@ const TreatmentPlan = () => {
       // console.log("result create ", result);
       if (result?.success) {
         alert(result?.message);
-        setFormData({ exercises: "", progressionStrategy: "" }); // Reset
+        setFormData({ exercises: "" }); // Reset
         navigate(`/PatientDetails/${patient_id}`);
       } else {
         alert(result?.message);
@@ -109,18 +105,11 @@ const TreatmentPlan = () => {
     let currentHeight = 40;
 
     const exercisesLines = doc.splitTextToSize(
-      `Exercises: ${plan.exercises}`,
+      `Exercises / Modalities / Frequency / Duration: ${plan.exercises}`,
       170,
     );
     doc.text(exercisesLines, marginLeft, currentHeight);
     currentHeight += exercisesLines.length * 10;
-
-    const strategyLines = doc.splitTextToSize(
-      `Progression Strategy: ${plan.progressionStrategy}`,
-      170,
-    );
-    doc.text(strategyLines, marginLeft, currentHeight);
-    currentHeight += strategyLines.length * 10;
 
     const dateLine = `Created At: ${new Date(plan.createdAt).toLocaleString()}`;
     doc.text(dateLine, marginLeft, currentHeight);
@@ -152,7 +141,7 @@ const TreatmentPlan = () => {
           </ul>
         )}
       </div>
-      <div className="max-w-3xl mx-auto bg-white p-4 rounded shadow">
+      <div className="max-w-6xl mx-auto bg-white p-4 rounded shadow">
         <h2 className="text-2xl font-semibold mb-4">Treatment Plan</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -163,17 +152,7 @@ const TreatmentPlan = () => {
               name="exercises"
               value={formData.exercises}
               onChange={handleChange}
-              className="w-full border p-2 rounded"
-              required
-            />
-          </div>
-          <div>
-            <label className="block font-medium">Progression Strategy</label>
-            <textarea
-              name="progressionStrategy"
-              value={formData.progressionStrategy}
-              onChange={handleChange}
-              className="w-full border p-2 rounded"
+              className="w-full min-h-64 border p-3 rounded resize-y"
               required
             />
           </div>
@@ -200,9 +179,6 @@ const TreatmentPlan = () => {
               >
                 <p>
                   <strong>Exercises:</strong> {plan?.exercises}
-                </p>
-                <p>
-                  <strong>Progression:</strong> {plan?.progressionStrategy}
                 </p>
                 <p className="text-gray-500 text-sm mb-2">
                   Created: {new Date(plan.createdAt).toLocaleString()}
