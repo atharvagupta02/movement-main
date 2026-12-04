@@ -33,7 +33,8 @@ const PUNCH_TOKEN_TTL = "12h";
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Exact, case-insensitive match so "mr001" finds "MR001". */
-const idMatcher = (raw) => new RegExp(`^${escapeRegex(String(raw).trim())}$`, "i");
+const idMatcher = (raw) =>
+  new RegExp(`^${escapeRegex(String(raw).trim())}$`, "i");
 
 const limitKeys = (req, id) => ({
   idKey: `${req.ip}|${String(id).trim().toLowerCase()}`,
@@ -101,7 +102,9 @@ export const employeePunch = async (req, res) => {
     }
 
     if (employee.personalDetails?.status === "Inactive") {
-      return res.status(403).json({ success: false, message: "This employee is inactive" });
+      return res
+        .status(403)
+        .json({ success: false, message: "This employee is inactive" });
     }
 
     const check = await verifyEmployeeCode(employee, code);
@@ -117,7 +120,8 @@ export const employeePunch = async (req, res) => {
       recordFailure(keys);
       return res.status(401).json({
         success: false,
-        message: "Employee ID or code is incorrect, or the code was already used.",
+        message:
+          "Employee ID or code is incorrect, or the code was already used.",
         code: "INVALID_CODE",
       });
     }
@@ -185,12 +189,16 @@ export const myAttendanceMonth = async (req, res) => {
       new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 7);
 
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-      return res.status(400).json({ success: false, message: "month must be YYYY-MM" });
+      return res
+        .status(400)
+        .json({ success: false, message: "month must be YYYY-MM" });
     }
 
     const [year, monthIndex] = month.split("-").map(Number);
     const nextMonth =
-      monthIndex === 12 ? `${year + 1}-01` : `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+      monthIndex === 12
+        ? `${year + 1}-01`
+        : `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
     const start = startOfIstDay(new Date(`${month}-01T00:00:00+05:30`));
     const end = startOfIstDay(new Date(`${nextMonth}-01T00:00:00+05:30`));
 
@@ -248,6 +256,23 @@ export const patientPunch = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Please enter Patient ID or registered mobile number",
+      });
+    }
+
+    // Where the session is happening. Defaults to Clinic when not sent.
+    const rawVisit = String(req.body?.visitType || "Clinic")
+      .trim()
+      .toLowerCase();
+    const visitType =
+      rawVisit === "home care" || rawVisit === "homecare" || rawVisit === "home"
+        ? "Home Care"
+        : rawVisit === "clinic"
+          ? "Clinic"
+          : null;
+    if (!visitType) {
+      return res.status(400).json({
+        success: false,
+        message: "Visit type must be Clinic or Home Care",
       });
     }
 
@@ -310,7 +335,9 @@ export const patientPunch = async (req, res) => {
       if (!patient) {
         const clean = String(patientId).trim();
         patient = await Patient.findOne({
-          "personalDetails.patientId": { $regex: new RegExp(`^${escapeRegex(clean)}`, "i") },
+          "personalDetails.patientId": {
+            $regex: new RegExp(`^${escapeRegex(clean)}`, "i"),
+          },
         });
       }
     } else if (contactNumber) {
@@ -348,24 +375,41 @@ export const patientPunch = async (req, res) => {
     const { action, attendance } = await punchRecord({
       type: "patient",
       subjectId: patient._id,
+      visitType,
     });
 
     const monthStart = startOfIstDay(
-      new Date(`${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7)}-01T00:00:00+05:30`),
+      new Date(
+        `${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7)}-01T00:00:00+05:30`,
+      ),
     );
 
-    const [recent, attended, missed, attendedThisMonth, plan] = await Promise.all([
-      Attendance.find({ id: patient._id, type: "patient" }).sort({ date: -1 }).limit(30).lean(),
-      Attendance.countDocuments({ id: patient._id, type: "patient", status: "Present" }),
-      Attendance.countDocuments({ id: patient._id, type: "patient", status: "Absent" }),
-      Attendance.countDocuments({
-        id: patient._id,
-        type: "patient",
-        status: "Present",
-        date: { $gte: monthStart },
-      }),
-      TreatmentPlan.findOne({ patientId: patient._id }).sort({ createdAt: -1 }).lean(),
-    ]);
+    const [recent, attended, missed, attendedThisMonth, plan] =
+      await Promise.all([
+        Attendance.find({ id: patient._id, type: "patient" })
+          .sort({ date: -1 })
+          .limit(30)
+          .lean(),
+        Attendance.countDocuments({
+          id: patient._id,
+          type: "patient",
+          status: "Present",
+        }),
+        Attendance.countDocuments({
+          id: patient._id,
+          type: "patient",
+          status: "Absent",
+        }),
+        Attendance.countDocuments({
+          id: patient._id,
+          type: "patient",
+          status: "Present",
+          date: { $gte: monthStart },
+        }),
+        TreatmentPlan.findOne({ patientId: patient._id })
+          .sort({ createdAt: -1 })
+          .lean(),
+      ]);
 
     return res.status(200).json({
       success: true,
@@ -386,6 +430,7 @@ export const patientPunch = async (req, res) => {
       recent: recent.map((record) => ({
         day: istDayKey(record.date),
         status: record.status,
+        visitType: record.visitType || null,
         inTime: record.inTime || null,
         outTime: record.outTime || null,
       })),

@@ -1416,6 +1416,7 @@ function PatientForm({ onPunched, onSwitchToEmployee }) {
   const [lookupBy, setLookupBy] = useState("patientId");
   const [id, setId] = useState("");
   const [mobile, setMobile] = useState("");
+  const [visitType, setVisitType] = useState("Clinic");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -1434,8 +1435,8 @@ function PatientForm({ onPunched, onSwitchToEmployee }) {
     // looking up a patient by either patientId OR contactNumber.
     const payload =
       lookupBy === "patientId"
-        ? { patientId: cleanId }
-        : { contactNumber: digits };
+        ? { patientId: cleanId, visitType }
+        : { contactNumber: digits, visitType };
 
     try {
       const { ok, status, body } = await request(
@@ -1459,6 +1460,28 @@ function PatientForm({ onPunched, onSwitchToEmployee }) {
 
   return (
     <>
+      <p className="mb-3 text-sm font-semibold text-slate-500">
+        Where is today's session?
+      </p>
+
+      <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+        {["Clinic", "Home Care"].map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => setVisitType(option)}
+            aria-pressed={visitType === option}
+            className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+              visitType === option
+                ? "bg-white text-[#1f4aa8] shadow"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+
       <p className="mb-3 text-sm font-semibold text-slate-500">
         Choose one way to identify yourself
       </p>

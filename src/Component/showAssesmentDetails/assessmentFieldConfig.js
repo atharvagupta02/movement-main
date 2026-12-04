@@ -1,4 +1,12 @@
 export const assessmentFieldConfig = {
+  "Treatment Plan": [
+    {
+      label: "Exercises / Modalities / Frequency / Duration",
+      key: "exercises",
+    },
+    { label: "Progression Strategy", key: "progressionStrategy" },
+  ],
+
   Neurological: [
     // 1. Patient & Referral
     { section: "1. Patient & Referral" },

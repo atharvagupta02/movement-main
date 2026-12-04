@@ -17,7 +17,7 @@ const attendanceSchema = new mongoose.Schema(
       enum: ["Present", "Absent", "Leave"],
       default: "Present",
     },
-    type:{
+    type: {
       type: String,
       required: true,
       enum: ["employee", "patient"],
@@ -34,9 +34,14 @@ const attendanceSchema = new mongoose.Schema(
     late: {
       type: Boolean,
       default: false,
-    }
+    },
+    // Where a patient's session happened. Left unset on older records.
+    visitType: {
+      type: String,
+      enum: ["Clinic", "Home Care"],
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Attendance = mongoose.model("Attendance", attendanceSchema);

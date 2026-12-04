@@ -22,7 +22,6 @@ import {
   MdPendingActions,
   MdTrendingUp,
   MdTaskAlt,
-
   MdPictureAsPdf,
   MdRemoveCircleOutline,
 } from "react-icons/md";
@@ -51,7 +50,7 @@ const BTN_WHATSAPP =
 
 // Add-sheet row layout on desktop (name, role, month, gross, deduction, status, delete)
 const FORM_GRID =
-  "xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(10.5rem,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem]";
+  "xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(10rem,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem]";
 
 const STATUS = {
   Paid: {
@@ -85,7 +84,14 @@ const formatDate = (value) =>
     year: "numeric",
   });
 
-const PAYMENT_MODES = ["Cash", "UPI", "Bank transfer", "Cheque", "Card", "Other"];
+const PAYMENT_MODES = [
+  "Cash",
+  "UPI",
+  "Bank transfer",
+  "Cheque",
+  "Card",
+  "Other",
+];
 
 // Today as YYYY-MM-DD in the local time zone (for date inputs).
 const todayStr = () =>
@@ -112,7 +118,8 @@ const currentPayMonth = () => {
 const num = (v) => Number(v) || 0;
 const grossOf = (emp) => num(emp.salary);
 // A deduction can never be negative or larger than the gross salary.
-const deductionOf = (emp) => Math.max(0, Math.min(num(emp.deduction), grossOf(emp)));
+const deductionOf = (emp) =>
+  Math.max(0, Math.min(num(emp.deduction), grossOf(emp)));
 const netSalaryOf = (emp) => Math.max(0, grossOf(emp) - deductionOf(emp));
 
 const sum = (list, fn) => list.reduce((total, item) => total + fn(item), 0);
@@ -121,13 +128,43 @@ const sum = (list, fn) => list.reduce((total, item) => total + fn(item), 0);
 /* Amount in words (Indian numbering) for the salary slip              */
 /* ------------------------------------------------------------------ */
 const ONES = [
-  "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-  "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-  "Seventeen", "Eighteen", "Nineteen",
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
 ];
-const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+const TENS = [
+  "",
+  "",
+  "Twenty",
+  "Thirty",
+  "Forty",
+  "Fifty",
+  "Sixty",
+  "Seventy",
+  "Eighty",
+  "Ninety",
+];
 const twoDigits = (n) =>
-  n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
+  n < 20
+    ? ONES[n]
+    : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
 
 const amountInWords = (value) => {
   let n = Math.round(num(value));
@@ -145,7 +182,10 @@ const amountInWords = (value) => {
   if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
   if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
   if (hundred) parts.push(`${ONES[hundred]} Hundred`);
-  if (rest) parts.push(`${hundred || thousand || lakh || crore ? "and " : ""}${twoDigits(rest)}`);
+  if (rest)
+    parts.push(
+      `${hundred || thousand || lakh || crore ? "and " : ""}${twoDigits(rest)}`,
+    );
   return `Rupees ${parts.join(" ")} only`;
 };
 
@@ -153,7 +193,12 @@ const amountInWords = (value) => {
 /* Individual salary slip (PDF)                                        */
 /* ------------------------------------------------------------------ */
 const slipStyles = StyleSheet.create({
-  page: { padding: 40, fontFamily: "Helvetica", fontSize: 10, color: "#172033" },
+  page: {
+    padding: 40,
+    fontFamily: "Helvetica",
+    fontSize: 10,
+    color: "#172033",
+  },
   header: {
     backgroundColor: "#12356d",
     color: "#ffffff",
@@ -168,7 +213,12 @@ const slipStyles = StyleSheet.create({
   brand: { fontSize: 18, fontWeight: "bold", marginBottom: 4 },
   subtitle: { fontSize: 9, color: "#dbeafe" },
   slipTitle: { fontSize: 14, fontWeight: "bold", textAlign: "right" },
-  slipPeriod: { fontSize: 9, color: "#dbeafe", textAlign: "right", marginTop: 4 },
+  slipPeriod: {
+    fontSize: 9,
+    color: "#dbeafe",
+    textAlign: "right",
+    marginTop: 4,
+  },
   detailsBox: {
     borderWidth: 1,
     borderColor: "#e2e8f0",
@@ -214,7 +264,11 @@ const slipStyles = StyleSheet.create({
   netLabel: { fontSize: 11, fontWeight: "bold", color: "#12356d" },
   netValue: { fontSize: 15, fontWeight: "bold", color: "#12356d" },
   words: { marginTop: 10, fontSize: 9, color: "#475569" },
-  signatures: { marginTop: 70, flexDirection: "row", justifyContent: "space-between" },
+  signatures: {
+    marginTop: 70,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   signature: {
     width: 150,
     borderTopWidth: 1,
@@ -236,15 +290,27 @@ const SalarySlipDocument = ({ employee }) => {
   const details = [
     ["Employee", employee.name || "-"],
     ["Role", employee.role || "-"],
+    ["Employment type", employee.employeeType || "-"],
     ["Pay month", formatMonth(employee.month)],
     ["Payment status", employee.paid ? "Paid" : "Unpaid"],
     ["Payment mode", employee.paid ? employee.paymentMode || "-" : "-"],
     ["Payment date", employee.paid ? formatPayDate(employee.paymentDate) : "-"],
   ];
   return (
-    <PdfTemplate title={`Salary slip - ${employee.name || "Employee"}`} showSignature={false}>
+    <PdfTemplate
+      title={`Salary slip - ${employee.name || "Employee"}`}
+      showSignature={false}
+    >
       <View style={{ marginBottom: 14 }}>
-        <Text style={{ fontSize: 14, fontWeight: "bold", color: "#0B4BAA", textAlign: "center", marginBottom: 3 }}>
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: "bold",
+            color: "#0B4BAA",
+            textAlign: "center",
+            marginBottom: 3,
+          }}
+        >
           SALARY SLIP
         </Text>
         <Text style={{ fontSize: 8.5, color: "#64748b", textAlign: "center" }}>
@@ -276,7 +342,9 @@ const SalarySlipDocument = ({ employee }) => {
             <Text style={slipStyles.rowNote}>{employee.deductionReason}</Text>
           ) : null}
         </View>
-        <Text style={deduction > 0 ? slipStyles.deductionValue : slipStyles.value}>
+        <Text
+          style={deduction > 0 ? slipStyles.deductionValue : slipStyles.value}
+        >
           {deduction > 0 ? `- ${rs(deduction)}` : rs(0)}
         </Text>
       </View>
@@ -288,7 +356,8 @@ const SalarySlipDocument = ({ employee }) => {
       <Text style={slipStyles.words}>{amountInWords(net)}</Text>
 
       <Text style={[slipStyles.footer, { marginTop: 24 }]}>
-        This is a computer-generated salary slip. Generated on {formatPayDate(new Date())}.
+        This is a computer-generated salary slip. Generated on{" "}
+        {formatPayDate(new Date())}.
       </Text>
     </PdfTemplate>
   );
@@ -319,6 +388,7 @@ const shareSalaryOnWhatsApp = (emp) => {
     ``,
     `Employee: ${emp.name || "-"}`,
     `Role: ${emp.role || "-"}`,
+    `Employment type: ${emp.employeeType || "-"}`,
     `Month: ${formatMonth(emp.month)}`,
     ``,
     `Gross salary: ₹${formatINR(gross)}`,
@@ -345,6 +415,7 @@ const shareSalaryOnWhatsApp = (emp) => {
 const blankEmployee = () => ({
   name: "",
   role: "",
+  employeeType: "",
   month: currentPayMonth(),
   salary: 0,
   deduction: 0,
@@ -564,7 +635,8 @@ const Salary = () => {
     updated[index] = {
       ...updated[index],
       name: employee?.personalDetails?.fullName || "",
-      role: employee?.personalDetails?.qualification || "",
+      role: employee?.personalDetails?.employeePost || "",
+      employeeType: employee?.personalDetails?.employeeType || "",
     };
 
     setEmployees(updated);
@@ -593,8 +665,14 @@ const Salary = () => {
 
   const fetchAllEmployees = async () => {
     try {
-      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
-      const token = localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
+      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
+        /\/+$/,
+        "",
+      );
+      const token =
+        localStorage.getItem("webapptoken") ||
+        localStorage.getItem("token") ||
+        "";
       const response = await fetch(
         `${backendUrl}/api/employee/getAllEmployee`,
         {
@@ -603,7 +681,7 @@ const Salary = () => {
             token: token,
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-        }
+        },
       );
 
       const result = await response.json();
@@ -636,7 +714,9 @@ const Salary = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const overDeducted = employees.find((emp) => num(emp.deduction) > grossOf(emp));
+    const overDeducted = employees.find(
+      (emp) => num(emp.deduction) > grossOf(emp),
+    );
     if (overDeducted) {
       setToast({
         type: "error",
@@ -659,20 +739,23 @@ const Salary = () => {
     };
 
     try {
-      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
-      const token = localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
-      const response = await fetch(
-        `${backendUrl}/api/report/salary`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            token: token,
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(payload),
-        },
+      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
+        /\/+$/,
+        "",
       );
+      const token =
+        localStorage.getItem("webapptoken") ||
+        localStorage.getItem("token") ||
+        "";
+      const response = await fetch(`${backendUrl}/api/report/salary`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          token: token,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
 
       const result = await response.json();
       fetchSalaryData();
@@ -730,10 +813,23 @@ const Salary = () => {
   };
 
   // `extra` carries optional fields (deduction, deductionReason) from the edit panel.
-  const updatePaidStatus = async (entryId, empId, paid, mode, date, extra = {}) => {
+  const updatePaidStatus = async (
+    entryId,
+    empId,
+    paid,
+    mode,
+    date,
+    extra = {},
+  ) => {
     try {
-      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
-      const token = localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
+      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
+        /\/+$/,
+        "",
+      );
+      const token =
+        localStorage.getItem("webapptoken") ||
+        localStorage.getItem("token") ||
+        "";
       const response = await fetch(
         `${backendUrl}/api/report/salary/${entryId}/${empId}`,
         {
@@ -775,13 +871,35 @@ const Salary = () => {
     }
   };
 
+  // Older salary rows saved the qualification as the role and have no
+  // employment type. Fill both from the employee record (matched by name).
+  const withEmployeeProfile = (emp) => {
+    const match = allEmployeeData.find(
+      (e) =>
+        (e?.personalDetails?.fullName || "").trim().toLowerCase() ===
+        String(emp?.name || "")
+          .trim()
+          .toLowerCase(),
+    );
+    const post = match?.personalDetails?.employeePost;
+    const type = match?.personalDetails?.employeeType;
+    return {
+      ...emp,
+      role: post || emp.role,
+      employeeType: emp.employeeType || type || "",
+    };
+  };
+
   const handleDownloadSlip = async (emp) => {
     setSlipBusy(emp._id);
     try {
-      await downloadSlip(emp);
+      await downloadSlip(withEmployeeProfile(emp));
     } catch (err) {
       console.error("Slip generation failed:", err);
-      setToast({ type: "error", text: "Could not create the salary slip. Please try again." });
+      setToast({
+        type: "error",
+        text: "Could not create the salary slip. Please try again.",
+      });
     } finally {
       setSlipBusy(null);
     }
@@ -795,15 +913,22 @@ const Salary = () => {
   const totalGross = sum(rows, grossOf);
   const totalDeductions = sum(rows, deductionOf);
   const totalFiltered = sum(rows, netSalaryOf); // net payroll
-  const paidTotal = sum(rows.filter((r) => r.paid), netSalaryOf);
-  const unpaidTotal = sum(rows.filter((r) => !r.paid), netSalaryOf);
+  const paidTotal = sum(
+    rows.filter((r) => r.paid),
+    netSalaryOf,
+  );
+  const unpaidTotal = sum(
+    rows.filter((r) => !r.paid),
+    netSalaryOf,
+  );
 
   const paidCount = rows.filter((e) => e.paid).length;
   const unpaidCount = rows.length - paidCount;
   const deductionCount = rows.filter((r) => deductionOf(r) > 0).length;
 
   const paidShare = totalFiltered > 0 ? (paidTotal / totalFiltered) * 100 : 0;
-  const unpaidShare = totalFiltered > 0 ? (unpaidTotal / totalFiltered) * 100 : 0;
+  const unpaidShare =
+    totalFiltered > 0 ? (unpaidTotal / totalFiltered) * 100 : 0;
   const paidPct = Math.round(paidShare);
 
   const avgSalary = rows.length ? totalFiltered / rows.length : 0;
@@ -901,9 +1026,15 @@ const Salary = () => {
           }`}
         >
           {toast.type === "success" ? (
-            <MdCheckCircle size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+            <MdCheckCircle
+              size={18}
+              className="mt-0.5 shrink-0 text-emerald-600"
+            />
           ) : (
-            <MdErrorOutline size={18} className="mt-0.5 shrink-0 text-rose-600" />
+            <MdErrorOutline
+              size={18}
+              className="mt-0.5 shrink-0 text-rose-600"
+            />
           )}
           <p className="flex-1">{toast.text}</p>
           <button
@@ -949,7 +1080,9 @@ const Salary = () => {
 
       {/* ================= FILTER BAR ================= */}
       <div className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:flex-row sm:items-center">
-        <p className="px-1 text-sm font-medium text-slate-600 sm:mr-2">Period</p>
+        <p className="px-1 text-sm font-medium text-slate-600 sm:mr-2">
+          Period
+        </p>
         <select
           aria-label="Filter by month"
           value={selectedMonth}
@@ -984,8 +1117,8 @@ const Salary = () => {
             {selectedYear} annual payroll summary
           </span>
           <span className="text-blue-800">
-            Showing all salary months in {selectedYear}; use the Excel/PDF export
-            for the annual report.
+            Showing all salary months in {selectedYear}; use the Excel/PDF
+            export for the annual report.
           </span>
         </div>
       )}
@@ -1018,7 +1151,9 @@ const Salary = () => {
                 Deductions ₹{formatINR(totalDeductions)}
               </span>
               <span className="text-blue-200/50">=</span>
-              <span className="font-semibold">Net ₹{formatINR(totalFiltered)}</span>
+              <span className="font-semibold">
+                Net ₹{formatINR(totalFiltered)}
+              </span>
             </div>
 
             <div
@@ -1048,7 +1183,9 @@ const Salary = () => {
               </div>
               <div>
                 <dt className="flex items-center gap-2 text-sm text-blue-100/80">
-                  <span className={`h-2 w-2 rounded-full ${STATUS.Unpaid.dot}`} />
+                  <span
+                    className={`h-2 w-2 rounded-full ${STATUS.Unpaid.dot}`}
+                  />
                   Unpaid
                 </dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -1069,7 +1206,9 @@ const Salary = () => {
                   Paid
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${STATUS.Unpaid.dot}`} />
+                  <span
+                    className={`h-2 w-2 rounded-full ${STATUS.Unpaid.dot}`}
+                  />
                   Unpaid
                 </span>
               </div>
@@ -1255,7 +1394,9 @@ const Salary = () => {
                       </p>
                       {userCanEdit && (
                         <button
-                          onClick={() => (open ? cancelQuick() : startQuick(key))}
+                          onClick={() =>
+                            open ? cancelQuick() : startQuick(key)
+                          }
                           aria-expanded={open}
                           className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20"
                         >
@@ -1267,7 +1408,9 @@ const Salary = () => {
                     {open && (
                       <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50/70 p-3 ring-1 ring-inset ring-slate-100 sm:flex-row sm:items-end">
                         <div className="sm:w-44">
-                          <Label htmlFor={`quick-mode-${key}`}>Payment mode</Label>
+                          <Label htmlFor={`quick-mode-${key}`}>
+                            Payment mode
+                          </Label>
                           <select
                             id={`quick-mode-${key}`}
                             value={quickMode}
@@ -1283,7 +1426,9 @@ const Salary = () => {
                           </select>
                         </div>
                         <div className="sm:w-44">
-                          <Label htmlFor={`quick-date-${key}`}>Salary date</Label>
+                          <Label htmlFor={`quick-date-${key}`}>
+                            Salary date
+                          </Label>
                           <input
                             id={`quick-date-${key}`}
                             type="date"
@@ -1331,292 +1476,359 @@ const Salary = () => {
           title="Add salary sheet"
           description="Pick an existing employee or type a name, then enter the gross salary and any deduction."
         >
-        <form onSubmit={handleSubmit}>
-          <div className="px-6 py-5">
-            {/* Column headings (desktop only) */}
-            <div
-              className={`mb-2 hidden gap-3 px-1 text-xs font-medium text-slate-500 xl:grid ${FORM_GRID}`}
-            >
-              <span>Employee name</span>
-              <span>Role</span>
-              <span>Pay month</span>
-              <span>Gross salary</span>
-              <span>Deduction</span>
-              <span>Status</span>
-              <span />
-            </div>
+          <form onSubmit={handleSubmit}>
+            <div className="px-6 py-5">
+              {/* Column headings (desktop only) */}
+              <div
+                className={`mb-2 hidden gap-3 px-1 text-xs font-medium text-slate-500 xl:grid ${FORM_GRID}`}
+              >
+                <span>Employee name</span>
+                <span>Role</span>
+                <span>Employment type</span>
+                <span>Pay month</span>
+                <span>Gross salary</span>
+                <span>Deduction</span>
+                <span>Status</span>
+                <span />
+              </div>
 
-            <div className="space-y-4 lg:space-y-3">
-              {employees.map((emp, idx) => {
-                const options =
-                  activeDropdown === idx ? filteredEmployeeOptions(emp.name) : [];
-                const tooMuch = num(emp.deduction) > grossOf(emp);
-                return (
-                  <div
-                    key={idx}
-                    className="rounded-lg border border-slate-200 p-4 xl:p-3"
-                  >
+              <div className="space-y-4 lg:space-y-3">
+                {employees.map((emp, idx) => {
+                  const options =
+                    activeDropdown === idx
+                      ? filteredEmployeeOptions(emp.name)
+                      : [];
+                  const tooMuch = num(emp.deduction) > grossOf(emp);
+                  return (
                     <div
-                      className={`grid grid-cols-1 gap-3 sm:grid-cols-2 xl:items-center ${FORM_GRID}`}
+                      key={idx}
+                      className="rounded-lg border border-slate-200 p-4 xl:p-3"
                     >
-                      <div className="relative sm:col-span-2 xl:col-span-1">
-                        <FieldLabel htmlFor={`name-${idx}`}>Employee name</FieldLabel>
-                        <input
-                          id={`name-${idx}`}
-                          type="text"
-                          autoComplete="off"
-                          value={emp.name}
-                          onChange={(e) => {
-                            handleChange(idx, "name", e.target.value);
-                            setActiveDropdown(idx);
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                          onFocus={() => setActiveDropdown(idx)}
-                          placeholder="Employee name"
-                          className={FIELD}
-                        />
-
-                        {activeDropdown === idx && (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="absolute z-20 mt-1.5 max-h-56 w-full min-w-[16rem] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
-                          >
-                            {options.map((employee) => (
-                              <button
-                                type="button"
-                                key={employee._id}
-                                onClick={() => handleEmployeeSelect(idx, employee)}
-                                className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
-                              >
-                                <Initial name={employee?.personalDetails?.fullName} />
-                                <span className="min-w-0">
-                                  <span className="block truncate text-sm font-medium text-slate-900">
-                                    {employee?.personalDetails?.fullName}
-                                  </span>
-                                  <span className="block truncate text-xs text-slate-500">
-                                    {employee?.personalDetails?.qualification ||
-                                      "No qualification"}
-                                  </span>
-                                </span>
-                              </button>
-                            ))}
-
-                            {options.length === 0 && (
-                              <p className="px-3 py-3 text-sm text-slate-500">
-                                No employee found. You can keep typing to add a
-                                new name.
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor={`role-${idx}`}>Role</FieldLabel>
-                        <input
-                          id={`role-${idx}`}
-                          type="text"
-                          value={emp.role}
-                          onChange={(e) => handleChange(idx, "role", e.target.value)}
-                          placeholder="e.g. Therapist"
-                          className={FIELD}
-                        />
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor={`month-${idx}`}>Pay month</FieldLabel>
-                        <input
-                          id={`month-${idx}`}
-                          type="month"
-                          value={emp.month}
-                          onChange={(e) => handleChange(idx, "month", e.target.value)}
-                          className={`${FIELD} px-3`}
-                        />
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor={`salary-${idx}`}>Gross salary</FieldLabel>
-                        <div className="relative">
-                          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-slate-400">
-                            ₹
-                          </span>
+                      <div
+                        className={`grid grid-cols-1 gap-3 sm:grid-cols-2 xl:items-center ${FORM_GRID}`}
+                      >
+                        <div className="relative sm:col-span-2 xl:col-span-1">
+                          <FieldLabel htmlFor={`name-${idx}`}>
+                            Employee name
+                          </FieldLabel>
                           <input
-                            id={`salary-${idx}`}
-                            type="number"
-                            min={0}
-                            value={emp.salary}
-                            onChange={(e) =>
-                              handleChange(idx, "salary", e.target.value)
-                            }
-                            className={`${FIELD} pl-8 tabular-nums`}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor={`deduction-${idx}`}>Deduction</FieldLabel>
-                        <div className="relative">
-                          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-slate-400">
-                            ₹
-                          </span>
-                          <input
-                            id={`deduction-${idx}`}
-                            type="number"
-                            min={0}
-                            value={emp.deduction}
-                            onChange={(e) =>
-                              handleChange(idx, "deduction", e.target.value)
-                            }
-                            aria-invalid={tooMuch}
-                            className={`${FIELD} pl-8 tabular-nums ${
-                              tooMuch
-                                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
-                                : ""
-                            }`}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <FieldLabel htmlFor={`paid-${idx}`}>Status</FieldLabel>
-                        <select
-                          id={`paid-${idx}`}
-                          value={emp.paid ? "true" : "false"}
-                          onChange={(e) => handleChange(idx, "paid", e.target.value)}
-                          className={FIELD}
-                        >
-                          <option value="false">Unpaid</option>
-                          <option value="true">Paid</option>
-                        </select>
-                      </div>
-
-                      <div className="flex justify-end sm:col-span-2 xl:col-span-1">
-                        <button
-                          type="button"
-                          aria-label={`Remove employee row ${idx + 1}`}
-                          disabled={employees.length === 1}
-                          onClick={() => removeEmployee(idx)}
-                          className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-                        >
-                          <MdDeleteOutline size={20} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Deduction reason + live net pay */}
-                    <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-                      {num(emp.deduction) > 0 && (
-                        <div className="sm:flex-1">
-                          <Label htmlFor={`reason-${idx}`}>Reason for deduction</Label>
-                          <input
-                            id={`reason-${idx}`}
+                            id={`name-${idx}`}
                             type="text"
-                            required
-                            value={emp.deductionReason}
+                            autoComplete="off"
+                            value={emp.name}
+                            onChange={(e) => {
+                              handleChange(idx, "name", e.target.value);
+                              setActiveDropdown(idx);
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            onFocus={() => setActiveDropdown(idx)}
+                            placeholder="Employee name"
+                            className={FIELD}
+                          />
+
+                          {activeDropdown === idx && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute z-20 mt-1.5 max-h-56 w-full min-w-[16rem] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                            >
+                              {options.map((employee) => (
+                                <button
+                                  type="button"
+                                  key={employee._id}
+                                  onClick={() =>
+                                    handleEmployeeSelect(idx, employee)
+                                  }
+                                  className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
+                                >
+                                  <Initial
+                                    name={employee?.personalDetails?.fullName}
+                                  />
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-sm font-medium text-slate-900">
+                                      {employee?.personalDetails?.fullName}
+                                    </span>
+                                    <span className="block truncate text-xs text-slate-500">
+                                      {[
+                                        employee?.personalDetails?.employeePost,
+                                        employee?.personalDetails?.employeeType,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" · ") || "No role set"}
+                                    </span>
+                                  </span>
+                                </button>
+                              ))}
+
+                              {options.length === 0 && (
+                                <p className="px-3 py-3 text-sm text-slate-500">
+                                  No employee found. You can keep typing to add
+                                  a new name.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <FieldLabel htmlFor={`role-${idx}`}>Role</FieldLabel>
+                          <input
+                            id={`role-${idx}`}
+                            type="text"
+                            value={emp.role}
                             onChange={(e) =>
-                              handleChange(idx, "deductionReason", e.target.value)
+                              handleChange(idx, "role", e.target.value)
                             }
-                            placeholder="e.g. Unpaid leave, advance recovery, TDS"
+                            placeholder="e.g. Therapist"
                             className={FIELD}
                           />
                         </div>
-                      )}
-                      <div className="text-sm sm:ml-auto sm:text-right">
-                        {tooMuch ? (
-                          <p className="font-medium text-rose-600">
-                            Deduction is more than the gross salary.
-                          </p>
-                        ) : (
-                          <p className="text-slate-500">
-                            Net pay{" "}
-                            <span className="text-base font-semibold tabular-nums text-slate-900">
-                              ₹{formatINR(netSalaryOf(emp))}
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
 
-                    {emp.paid && (
-                      <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50/70 p-3 ring-1 ring-inset ring-slate-100 sm:flex-row sm:items-end">
-                        <div className="sm:w-48">
-                          <Label htmlFor={`mode-${idx}`}>Payment mode</Label>
+                        <div>
+                          <FieldLabel htmlFor={`type-${idx}`}>
+                            Employment type
+                          </FieldLabel>
                           <select
-                            id={`mode-${idx}`}
-                            value={emp.paymentMode}
+                            id={`type-${idx}`}
+                            value={emp.employeeType || ""}
                             onChange={(e) =>
-                              handleChange(idx, "paymentMode", e.target.value)
+                              handleChange(idx, "employeeType", e.target.value)
                             }
-                            required
                             className={FIELD}
                           >
-                            <option value="">Select mode</option>
-                            {PAYMENT_MODES.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
+                            <option value="">Select type</option>
+                            <option value="Full Time">Full Time</option>
+                            <option value="Part Time">Part Time</option>
+                            <option value="Visiting Consultant">
+                              Visiting Consultant
+                            </option>
+                            <option value="Home Visit Therapist">
+                              Home Visit Therapist
+                            </option>
+                            <option value="Intern / Trainee">
+                              Intern / Trainee
+                            </option>
                           </select>
                         </div>
-                        <div className="sm:w-48">
-                          <Label htmlFor={`paydate-${idx}`}>Salary date</Label>
+
+                        <div>
+                          <FieldLabel htmlFor={`month-${idx}`}>
+                            Pay month
+                          </FieldLabel>
                           <input
-                            id={`paydate-${idx}`}
-                            type="date"
-                            max={todayStr()}
-                            value={emp.paymentDate}
+                            id={`month-${idx}`}
+                            type="month"
+                            value={emp.month}
                             onChange={(e) =>
-                              handleChange(idx, "paymentDate", e.target.value)
+                              handleChange(idx, "month", e.target.value)
                             }
-                            required
-                            className={FIELD}
+                            className={`${FIELD} px-3`}
                           />
                         </div>
-                        <p className="text-xs text-slate-500 sm:pb-3">
-                          The date this salary was paid.
-                        </p>
+
+                        <div>
+                          <FieldLabel htmlFor={`salary-${idx}`}>
+                            Gross salary
+                          </FieldLabel>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-slate-400">
+                              ₹
+                            </span>
+                            <input
+                              id={`salary-${idx}`}
+                              type="number"
+                              min={0}
+                              value={emp.salary}
+                              onChange={(e) =>
+                                handleChange(idx, "salary", e.target.value)
+                              }
+                              className={`${FIELD} pl-8 tabular-nums`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <FieldLabel htmlFor={`deduction-${idx}`}>
+                            Deduction
+                          </FieldLabel>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-slate-400">
+                              ₹
+                            </span>
+                            <input
+                              id={`deduction-${idx}`}
+                              type="number"
+                              min={0}
+                              value={emp.deduction}
+                              onChange={(e) =>
+                                handleChange(idx, "deduction", e.target.value)
+                              }
+                              aria-invalid={tooMuch}
+                              className={`${FIELD} pl-8 tabular-nums ${
+                                tooMuch
+                                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/10"
+                                  : ""
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <FieldLabel htmlFor={`paid-${idx}`}>
+                            Status
+                          </FieldLabel>
+                          <select
+                            id={`paid-${idx}`}
+                            value={emp.paid ? "true" : "false"}
+                            onChange={(e) =>
+                              handleChange(idx, "paid", e.target.value)
+                            }
+                            className={FIELD}
+                          >
+                            <option value="false">Unpaid</option>
+                            <option value="true">Paid</option>
+                          </select>
+                        </div>
+
+                        <div className="flex justify-end sm:col-span-2 xl:col-span-1">
+                          <button
+                            type="button"
+                            aria-label={`Remove employee row ${idx + 1}`}
+                            disabled={employees.length === 1}
+                            onClick={() => removeEmployee(idx)}
+                            className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                          >
+                            <MdDeleteOutline size={20} />
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+
+                      {/* Deduction reason + live net pay */}
+                      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                        {num(emp.deduction) > 0 && (
+                          <div className="sm:flex-1">
+                            <Label htmlFor={`reason-${idx}`}>
+                              Reason for deduction
+                            </Label>
+                            <input
+                              id={`reason-${idx}`}
+                              type="text"
+                              required
+                              value={emp.deductionReason}
+                              onChange={(e) =>
+                                handleChange(
+                                  idx,
+                                  "deductionReason",
+                                  e.target.value,
+                                )
+                              }
+                              placeholder="e.g. Unpaid leave, advance recovery, TDS"
+                              className={FIELD}
+                            />
+                          </div>
+                        )}
+                        <div className="text-sm sm:ml-auto sm:text-right">
+                          {tooMuch ? (
+                            <p className="font-medium text-rose-600">
+                              Deduction is more than the gross salary.
+                            </p>
+                          ) : (
+                            <p className="text-slate-500">
+                              Net pay{" "}
+                              <span className="text-base font-semibold tabular-nums text-slate-900">
+                                ₹{formatINR(netSalaryOf(emp))}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {emp.paid && (
+                        <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50/70 p-3 ring-1 ring-inset ring-slate-100 sm:flex-row sm:items-end">
+                          <div className="sm:w-48">
+                            <Label htmlFor={`mode-${idx}`}>Payment mode</Label>
+                            <select
+                              id={`mode-${idx}`}
+                              value={emp.paymentMode}
+                              onChange={(e) =>
+                                handleChange(idx, "paymentMode", e.target.value)
+                              }
+                              required
+                              className={FIELD}
+                            >
+                              <option value="">Select mode</option>
+                              {PAYMENT_MODES.map((m) => (
+                                <option key={m} value={m}>
+                                  {m}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="sm:w-48">
+                            <Label htmlFor={`paydate-${idx}`}>
+                              Salary date
+                            </Label>
+                            <input
+                              id={`paydate-${idx}`}
+                              type="date"
+                              max={todayStr()}
+                              value={emp.paymentDate}
+                              onChange={(e) =>
+                                handleChange(idx, "paymentDate", e.target.value)
+                              }
+                              required
+                              className={FIELD}
+                            />
+                          </div>
+                          <p className="text-xs text-slate-500 sm:pb-3">
+                            The date this salary was paid.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={addEmployee}
+                className={`${BTN_GHOST} mt-4`}
+              >
+                <MdAdd size={18} />
+                Add employee
+              </button>
             </div>
 
-            <button type="button" onClick={addEmployee} className={`${BTN_GHOST} mt-4`}>
-              <MdAdd size={18} />
-              Add employee
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-slate-600">
-              <div className="flex items-baseline gap-1.5">
-                <dt>
-                  {employees.length} {employees.length === 1 ? "employee" : "employees"}, gross
-                </dt>
-                <dd className="font-semibold tabular-nums text-slate-900">
-                  ₹{formatINR(totalGrossForm)}
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <dt>deductions</dt>
-                <dd className="font-semibold tabular-nums text-amber-700">
-                  ₹{formatINR(totalDeductionForm)}
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <dt>net payable</dt>
-                <dd className="text-lg font-semibold tabular-nums text-slate-900">
-                  ₹{formatINR(totalSalary)}
-                </dd>
-              </div>
-            </dl>
-            <button type="submit" className={BTN_PRIMARY}>
-              Save salary sheet
-            </button>
-          </div>
-        </form>
-      </Panel>
+            <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-slate-600">
+                <div className="flex items-baseline gap-1.5">
+                  <dt>
+                    {employees.length}{" "}
+                    {employees.length === 1 ? "employee" : "employees"}, gross
+                  </dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">
+                    ₹{formatINR(totalGrossForm)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-1.5">
+                  <dt>deductions</dt>
+                  <dd className="font-semibold tabular-nums text-amber-700">
+                    ₹{formatINR(totalDeductionForm)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-1.5">
+                  <dt>net payable</dt>
+                  <dd className="text-lg font-semibold tabular-nums text-slate-900">
+                    ₹{formatINR(totalSalary)}
+                  </dd>
+                </div>
+              </dl>
+              <button type="submit" className={BTN_PRIMARY}>
+                Save salary sheet
+              </button>
+            </div>
+          </form>
+        </Panel>
       )}
 
       {/* ================= SALARY SHEETS ================= */}
@@ -1632,7 +1844,9 @@ const Salary = () => {
         </Panel>
       ) : error ? (
         <Panel>
-          <p className="px-6 py-14 text-center text-sm text-rose-600">{error}</p>
+          <p className="px-6 py-14 text-center text-sm text-rose-600">
+            {error}
+          </p>
         </Panel>
       ) : salaryData.length === 0 ? (
         <Panel>
@@ -1644,7 +1858,9 @@ const Salary = () => {
       ) : (
         <div className="grid grid-cols-1 gap-6">
           {salaryData.map((entry) => {
-            const entryEmployees = entry.employees || [];
+            const entryEmployees = (entry.employees || []).map(
+              withEmployeeProfile,
+            );
             const entryPaid = entryEmployees.filter((e) => e.paid).length;
             const entryGross = sum(entryEmployees, grossOf);
             const entryDeduction = sum(entryEmployees, deductionOf);
@@ -1718,7 +1934,11 @@ const Salary = () => {
                                       {emp.name}
                                     </p>
                                     <p className="truncate text-xs text-slate-500">
-                                      {emp.role || "No role"}
+                                      {[
+                                        emp.role || "No role",
+                                        emp.employeeType ||
+                                          "Employment type not set",
+                                      ].join(" · ")}
                                     </p>
                                   </div>
                                 </div>
@@ -1787,22 +2007,34 @@ const Salary = () => {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => shareSalaryOnWhatsApp(emp)}
+                                    onClick={() =>
+                                      shareSalaryOnWhatsApp(
+                                        withEmployeeProfile(emp),
+                                      )
+                                    }
                                     title={`Share ${emp.name}'s salary on WhatsApp`}
                                     aria-label={`Share ${emp.name} salary on WhatsApp`}
                                     className={BTN_WHATSAPP}
                                   >
-                                    <  FaWhatsapp size={16} />
+                                    <FaWhatsapp size={16} />
                                     Share
                                   </button>
                                   {userCanEdit && (
                                     <button
                                       aria-label={
-                                        isEditing ? "Cancel editing" : "Edit salary record"
+                                        isEditing
+                                          ? "Cancel editing"
+                                          : "Edit salary record"
                                       }
-                                      title={isEditing ? "Cancel editing" : "Edit deduction or payment"}
+                                      title={
+                                        isEditing
+                                          ? "Cancel editing"
+                                          : "Edit deduction or payment"
+                                      }
                                       onClick={() =>
-                                        isEditing ? cancelEdit() : startEdit(emp)
+                                        isEditing
+                                          ? cancelEdit()
+                                          : startEdit(emp)
                                       }
                                       className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20"
                                     >
@@ -1841,7 +2073,9 @@ const Salary = () => {
                                     </div>
 
                                     <div className="lg:w-40">
-                                      <Label htmlFor={`edit-deduction-${emp._id}`}>
+                                      <Label
+                                        htmlFor={`edit-deduction-${emp._id}`}
+                                      >
                                         Deduction
                                       </Label>
                                       <div className="relative">
@@ -1855,7 +2089,10 @@ const Salary = () => {
                                           max={grossOf(emp)}
                                           value={updateDeduction}
                                           onChange={(e) => {
-                                            const v = Math.max(0, Number(e.target.value) || 0);
+                                            const v = Math.max(
+                                              0,
+                                              Number(e.target.value) || 0,
+                                            );
                                             setUpdateDeduction(v);
                                             if (v === 0) setUpdateReason("");
                                           }}
@@ -1866,14 +2103,18 @@ const Salary = () => {
 
                                     {updateDeduction > 0 && (
                                       <div className="lg:w-64">
-                                        <Label htmlFor={`edit-reason-${emp._id}`}>
+                                        <Label
+                                          htmlFor={`edit-reason-${emp._id}`}
+                                        >
                                           Reason for deduction
                                         </Label>
                                         <input
                                           id={`edit-reason-${emp._id}`}
                                           type="text"
                                           value={updateReason}
-                                          onChange={(e) => setUpdateReason(e.target.value)}
+                                          onChange={(e) =>
+                                            setUpdateReason(e.target.value)
+                                          }
                                           placeholder="e.g. Unpaid leave"
                                           className={FIELD}
                                         />
@@ -1883,7 +2124,9 @@ const Salary = () => {
                                     {isPaidEdit && (
                                       <>
                                         <div className="lg:w-44">
-                                          <Label htmlFor={`edit-mode-${emp._id}`}>
+                                          <Label
+                                            htmlFor={`edit-mode-${emp._id}`}
+                                          >
                                             Payment mode
                                           </Label>
                                           <select
@@ -1894,7 +2137,9 @@ const Salary = () => {
                                             }
                                             className={FIELD}
                                           >
-                                            <option value="">Select mode</option>
+                                            <option value="">
+                                              Select mode
+                                            </option>
                                             {PAYMENT_MODES.map((m) => (
                                               <option key={m} value={m}>
                                                 {m}
@@ -1903,7 +2148,9 @@ const Salary = () => {
                                           </select>
                                         </div>
                                         <div className="lg:w-44">
-                                          <Label htmlFor={`edit-date-${emp._id}`}>
+                                          <Label
+                                            htmlFor={`edit-date-${emp._id}`}
+                                          >
                                             Salary date
                                           </Label>
                                           <input
@@ -1941,7 +2188,9 @@ const Salary = () => {
                                             {
                                               deduction: updateDeduction,
                                               deductionReason:
-                                                updateDeduction > 0 ? updateReason.trim() : "",
+                                                updateDeduction > 0
+                                                  ? updateReason.trim()
+                                                  : "",
                                             },
                                           )
                                         }
@@ -1956,7 +2205,8 @@ const Salary = () => {
                                     <p className="mt-2 text-xs text-slate-500">
                                       {updateDeduction > grossOf(emp)
                                         ? "The deduction cannot be more than the gross salary."
-                                        : updateDeduction > 0 && !updateReason.trim()
+                                        : updateDeduction > 0 &&
+                                            !updateReason.trim()
                                           ? "Add a reason for the deduction."
                                           : "Choose the payment mode and salary date to mark this salary as paid."}
                                     </p>
@@ -1980,7 +2230,9 @@ const Salary = () => {
                           ₹{formatINR(entryGross)}
                         </td>
                         <td className="px-6 py-3.5 text-right font-medium tabular-nums text-rose-600">
-                          {entryDeduction > 0 ? `-₹${formatINR(entryDeduction)}` : "-"}
+                          {entryDeduction > 0
+                            ? `-₹${formatINR(entryDeduction)}`
+                            : "-"}
                         </td>
                         <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
                           ₹{formatINR(entryNet)}

@@ -1,4 +1,3 @@
-
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
 import {
@@ -10,6 +9,7 @@ import {
   FiEdit2,
   FiTrash2,
   FiPlus,
+  FiCreditCard,
 } from "react-icons/fi";
 import AllBillPdf from "./pdf/AllBillPdf";
 import { exportToExcel } from "../utils/exportToExcel";
@@ -48,8 +48,12 @@ const UPDATE_BILL_PATH = (id) => `/api/bill/updateBill/${id}`;
 const DELETE_BILL_PATH = (id) => `/api/bill/deleteBill/${id}`;
 
 const billApi = async (path, method, body) => {
-  const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(/\/+$/, "");
-  const token = localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
+  const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
+    /\/+$/,
+    "",
+  );
+  const token =
+    localStorage.getItem("webapptoken") || localStorage.getItem("token") || "";
   const res = await fetch(`${backendUrl}${path}`, {
     method,
     headers: {
@@ -93,12 +97,19 @@ const compact = (n) => {
 const passes = (bill, f, skip) => {
   if (skip !== "service" && f.service !== "All" && bill.billType !== f.service)
     return false;
-  if (skip !== "mode" && f.mode !== "All" && bill.status !== f.mode) return false;
-  if (skip !== "status" && f.status !== "All" && bill.paymentStatus !== f.status)
+  if (skip !== "mode" && f.mode !== "All" && bill.status !== f.mode)
+    return false;
+  if (
+    skip !== "status" &&
+    f.status !== "All" &&
+    bill.paymentStatus !== f.status
+  )
     return false;
   if (
     f.q &&
-    !`${bill.billNumber || ""} ${bill.customer || ""}`.toLowerCase().includes(f.q)
+    !`${bill.billNumber || ""} ${bill.customer || ""}`
+      .toLowerCase()
+      .includes(f.q)
   )
     return false;
   return true;
@@ -120,7 +131,8 @@ const Icon = ({ d, className = "h-5 w-5" }) => (
 );
 
 const ICONS = {
-  billed: "M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5",
+  billed:
+    "M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5",
   received: "M22 11.08V12a10 10 0 11-5.93-9.14M22 4L12 14.01l-3-3",
   outstanding: "M12 6v6l4 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   check: "M20 6L9 17l-5-5",
@@ -129,14 +141,18 @@ const ICONS = {
 /* ------------------------------ building blocks ------------------------------ */
 
 const Card = ({ className = "", children }) => (
-  <div className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 ${className}`}>
+  <div
+    className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 ${className}`}
+  >
     {children}
   </div>
 );
 
 const CardTitle = ({ title, sub }) => (
   <div className="mb-4">
-    <h3 className="text-base font-bold tracking-tight text-slate-800">{title}</h3>
+    <h3 className="text-base font-bold tracking-tight text-slate-800">
+      {title}
+    </h3>
     {sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}
   </div>
 );
@@ -145,7 +161,9 @@ const CardTitle = ({ title, sub }) => (
 const Section = ({ title, sub, children }) => (
   <section className="space-y-4">
     <div>
-      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">{title}</h2>
+      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+        {title}
+      </h2>
       {sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}
     </div>
     {children}
@@ -158,15 +176,26 @@ const TONES = {
   amber: "bg-amber-50 text-amber-600",
 };
 
-const Kpi = ({ icon, label, value, hint, tone, valueClass = "text-slate-900" }) => (
+const Kpi = ({
+  icon,
+  label,
+  value,
+  hint,
+  tone,
+  valueClass = "text-slate-900",
+}) => (
   <Card>
     <div className="flex items-center justify-between">
       <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <span className={`grid h-10 w-10 place-items-center rounded-xl ${TONES[tone]}`}>
+      <span
+        className={`grid h-10 w-10 place-items-center rounded-xl ${TONES[tone]}`}
+      >
         <Icon d={icon} />
       </span>
     </div>
-    <p className={`mt-3 text-2xl font-extrabold tracking-tight sm:text-[28px] ${valueClass}`}>
+    <p
+      className={`mt-3 text-2xl font-extrabold tracking-tight sm:text-[28px] ${valueClass}`}
+    >
       {value}
     </p>
     <p className="mt-1 text-[13px] text-slate-500">{hint}</p>
@@ -184,7 +213,9 @@ const FilterLabel = ({ htmlFor, children }) => (
 
 const Segment = ({ title, value, onChange, options }) => (
   <div>
-    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</p>
+    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+      {title}
+    </p>
     <div
       className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1"
       role="group"
@@ -199,7 +230,9 @@ const Segment = ({ title, value, onChange, options }) => (
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB] ${
-              on ? "bg-white text-[#0B4BAA] shadow-sm" : "text-slate-600 hover:text-[#0B4BAA]"
+              on
+                ? "bg-white text-[#0B4BAA] shadow-sm"
+                : "text-slate-600 hover:text-[#0B4BAA]"
             }`}
           >
             {o.label}
@@ -231,7 +264,9 @@ const Pill = ({ tone, children }) => {
     blue: "bg-blue-50 text-blue-700",
   };
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${t[tone]}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${t[tone]}`}
+    >
       {children}
     </span>
   );
@@ -248,7 +283,14 @@ const Ring = ({ rate }) => {
         role="img"
         aria-label={`${Math.round(rate)} percent of billed amount collected`}
       >
-        <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E8F0" strokeWidth="12" />
+        <circle
+          cx="60"
+          cy="60"
+          r="50"
+          fill="none"
+          stroke="#E2E8F0"
+          strokeWidth="12"
+        />
         <circle
           cx="60"
           cy="60"
@@ -262,7 +304,9 @@ const Ring = ({ rate }) => {
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <p className="text-3xl font-extrabold text-slate-900">{Math.round(rate)}%</p>
+          <p className="text-3xl font-extrabold text-slate-900">
+            {Math.round(rate)}%
+          </p>
           <p className="text-xs font-medium text-slate-500">collected</p>
         </div>
       </div>
@@ -299,14 +343,19 @@ const TrendChart = ({ data }) => {
                   style={{ height: `${h}%` }}
                   title={`${d.label}: billed ${rupee(d.billed)}, received ${rupee(d.received)}`}
                 >
-                  <div className="bg-amber-300" style={{ height: `${100 - recShare}%` }} />
+                  <div
+                    className="bg-amber-300"
+                    style={{ height: `${100 - recShare}%` }}
+                  />
                   <div
                     className="bg-gradient-to-t from-[#0B4BAA] to-[#2B7BE4]"
                     style={{ height: `${recShare}%` }}
                   />
                 </div>
               </div>
-              <span className="text-xs font-medium text-slate-500">{d.label}</span>
+              <span className="text-xs font-medium text-slate-500">
+                {d.label}
+              </span>
             </div>
           );
         })}
@@ -338,14 +387,21 @@ const Breakdown = ({ title, sub, rows, money = true }) => {
             return (
               <li key={r.label}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold text-slate-700">{r.label}</span>
+                  <span className="font-semibold text-slate-700">
+                    {r.label}
+                  </span>
                   <span className="text-slate-500">
-                    <b className="text-slate-800">{money ? rupee(r.value) : r.value}</b> ·{" "}
-                    {pct.toFixed(0)}%
+                    <b className="text-slate-800">
+                      {money ? rupee(r.value) : r.value}
+                    </b>{" "}
+                    · {pct.toFixed(0)}%
                   </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className={`h-full rounded-full ${r.color}`} style={{ width: `${pct}%` }} />
+                  <div
+                    className={`h-full rounded-full ${r.color}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </li>
             );
@@ -413,18 +469,24 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
     0,
   );
   const advance = Number(form.advancePayment) || 0;
-  const receivedNow = form.paymentStatus === "Paid" ? total : Math.min(advance, total);
+  const receivedNow =
+    form.paymentStatus === "Paid" ? total : Math.min(advance, total);
 
   const setField = (name, value) => setForm((f) => ({ ...f, [name]: value }));
 
   const setItem = (index, name, value) =>
     setForm((f) => ({
       ...f,
-      items: f.items.map((it, i) => (i === index ? { ...it, [name]: value } : it)),
+      items: f.items.map((it, i) =>
+        i === index ? { ...it, [name]: value } : it,
+      ),
     }));
 
   const addItem = () =>
-    setForm((f) => ({ ...f, items: [...f.items, { name: "", qty: "1", price: "" }] }));
+    setForm((f) => ({
+      ...f,
+      items: [...f.items, { name: "", qty: "1", price: "" }],
+    }));
 
   const removeItem = (index) =>
     setForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== index) }));
@@ -439,7 +501,9 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
       const n = i + 1;
       if (!it.name.trim()) return setError(`Item ${n}: enter a name.`);
       if (!Number.isInteger(Number(it.qty)) || Number(it.qty) < 1)
-        return setError(`Item ${n}: quantity must be a whole number, 1 or more.`);
+        return setError(
+          `Item ${n}: quantity must be a whole number, 1 or more.`,
+        );
       if (it.price === "" || Number(it.price) < 0)
         return setError(`Item ${n}: enter a price of 0 or more.`);
     }
@@ -454,7 +518,8 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
       billType: form.billType,
       status: form.status,
       paymentStatus: form.paymentStatus,
-      paidDate: form.paymentStatus === "Paid" ? (bill.paidDate || new Date()) : null,
+      paidDate:
+        form.paymentStatus === "Paid" ? bill.paidDate || new Date() : null,
       advancePayment: advance,
       items: form.items.map((it) => ({
         ...(it._id ? { _id: it._id } : {}),
@@ -469,14 +534,23 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
   const shownError = error || serverError;
 
   return (
-    <Modal title={`Edit bill ${bill.billNumber}`} onClose={onClose} busy={busy} wide>
+    <Modal
+      title={`Edit bill ${bill.billNumber}`}
+      onClose={onClose}
+      busy={busy}
+      wide
+    >
       <form onSubmit={submit}>
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Edit bill</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+              Edit bill
+            </h2>
             <p className="mt-0.5 text-sm text-slate-500">
               {bill.billNumber} ·{" "}
-              {bill.date ? new Date(bill.date).toLocaleDateString("en-GB") : "No date"}
+              {bill.date
+                ? new Date(bill.date).toLocaleDateString("en-GB")
+                : "No date"}
             </p>
           </div>
           <button
@@ -550,7 +624,11 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
                   if (/^\d*\.?\d{0,2}$/.test(e.target.value))
                     setField("advancePayment", e.target.value);
                 }}
-                placeholder={form.paymentStatus === "Paid" ? "Not needed, bill is paid" : "0"}
+                placeholder={
+                  form.paymentStatus === "Paid"
+                    ? "Not needed, bill is paid"
+                    : "0"
+                }
                 className={`${inputClass} disabled:bg-slate-50 disabled:text-slate-400`}
               />
             </div>
@@ -576,7 +654,9 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
                     <th className="pb-2 pr-2 font-semibold">Item</th>
                     <th className="w-20 pb-2 pr-2 font-semibold">Qty</th>
                     <th className="w-28 pb-2 pr-2 font-semibold">Price (₹)</th>
-                    <th className="w-28 pb-2 pr-2 text-right font-semibold">Subtotal</th>
+                    <th className="w-28 pb-2 pr-2 text-right font-semibold">
+                      Subtotal
+                    </th>
                     <th className="w-10 pb-2" />
                   </tr>
                 </thead>
@@ -597,7 +677,8 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
                           inputMode="numeric"
                           value={it.qty}
                           onChange={(e) => {
-                            if (/^\d*$/.test(e.target.value)) setItem(i, "qty", e.target.value);
+                            if (/^\d*$/.test(e.target.value))
+                              setItem(i, "qty", e.target.value);
                           }}
                           className={inputClass}
                         />
@@ -631,7 +712,10 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
                   ))}
                   {form.items.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-4 text-center text-slate-400">
+                      <td
+                        colSpan={5}
+                        className="py-4 text-center text-slate-400"
+                      >
                         No items. Add at least one.
                       </td>
                     </tr>
@@ -644,11 +728,15 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
           {/* Live totals */}
           <dl className="grid grid-cols-3 gap-3 rounded-xl bg-slate-50 p-4 text-center">
             <div>
-              <dd className="text-lg font-extrabold text-slate-900">{rupee(total)}</dd>
+              <dd className="text-lg font-extrabold text-slate-900">
+                {rupee(total)}
+              </dd>
               <dt className="text-xs text-slate-500">Total</dt>
             </div>
             <div>
-              <dd className="text-lg font-extrabold text-emerald-600">{rupee(receivedNow)}</dd>
+              <dd className="text-lg font-extrabold text-emerald-600">
+                {rupee(receivedNow)}
+              </dd>
               <dt className="text-xs text-slate-500">Received</dt>
             </div>
             <div>
@@ -694,14 +782,213 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
   );
 };
 
+/* Record a later payment against a bill that still has a balance */
+const RecordPaymentModal = ({ bill, busy, serverError, onSave, onClose }) => {
+  const total = Number(bill.total || 0);
+  const receivedSoFar = received(bill);
+  const outstanding = Math.max(
+    0,
+    Math.round((total - receivedSoFar) * 100) / 100,
+  );
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+
+  const [amount, setAmount] = useState(String(outstanding));
+  const [date, setDate] = useState(todayStr());
+  const [mode, setMode] = useState("Cash");
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
+  const [localError, setLocalError] = useState("");
+
+  const submit = (e) => {
+    e.preventDefault();
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      setLocalError("Enter a valid payment amount.");
+      return;
+    }
+    if (value > outstanding + 0.005) {
+      setLocalError(
+        `Amount cannot be more than the outstanding ${rupee(outstanding)}.`,
+      );
+      return;
+    }
+    if (!date) {
+      setLocalError("Select the payment date.");
+      return;
+    }
+    if (date > todayStr()) {
+      setLocalError("Payment date cannot be in the future.");
+      return;
+    }
+    setLocalError("");
+    onSave({
+      amount: value,
+      date,
+      mode,
+      reference: reference.trim(),
+      note: note.trim(),
+    });
+  };
+
+  const shownError = localError || serverError;
+  const clearsBalance =
+    Number(amount) > 0 && Number(amount) >= outstanding - 0.005;
+
+  return (
+    <Modal
+      title={`Record payment ${bill.billNumber}`}
+      onClose={onClose}
+      busy={busy}
+    >
+      <form onSubmit={submit}>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+              Record payment
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {bill.billNumber} · {bill.customer || "Customer"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Close"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+          >
+            <FiX size={18} />
+          </button>
+        </div>
+
+        <div className="space-y-4 px-6 py-5">
+          <div className="rounded-lg bg-slate-50 p-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-slate-600">Total bill</span>
+              <b>{rupee(total)}</b>
+            </div>
+            <div className="mt-1 flex justify-between">
+              <span className="text-slate-600">Received so far</span>
+              <b>{rupee(receivedSoFar)}</b>
+            </div>
+            <div className="mt-2 flex justify-between border-t pt-2">
+              <span className="font-semibold text-slate-700">Outstanding</span>
+              <b className="text-rose-600">{rupee(outstanding)}</b>
+            </div>
+          </div>
+
+          {shownError && (
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            >
+              {shownError}
+            </p>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <FilterLabel htmlFor="rp-amount">Payment amount (₹)</FilterLabel>
+              <input
+                id="rp-amount"
+                type="number"
+                min="0.01"
+                max={outstanding}
+                step="0.01"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#0B4BAA]"
+              />
+            </div>
+            <div>
+              <FilterLabel htmlFor="rp-date">Payment date</FilterLabel>
+              <input
+                id="rp-date"
+                type="date"
+                max={todayStr()}
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#0B4BAA]"
+              />
+            </div>
+            <div>
+              <FilterLabel htmlFor="rp-mode">Payment mode</FilterLabel>
+              <select
+                id="rp-mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+              >
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Debit Card">Debit Card</option>
+              </select>
+            </div>
+            <div>
+              <FilterLabel htmlFor="rp-ref">
+                Transaction ID (optional)
+              </FilterLabel>
+              <input
+                id="rp-ref"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#0B4BAA]"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <FilterLabel htmlFor="rp-note">Note (optional)</FilterLabel>
+              <input
+                id="rp-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#0B4BAA]"
+              />
+            </div>
+          </div>
+
+          {clearsBalance && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+              This clears the full balance, so the bill will be marked Paid.
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {busy ? "Saving..." : "Save payment"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
 const DeleteBillModal = ({ bill, busy, serverError, onConfirm, onClose }) => (
   <Modal title={`Delete bill ${bill.billNumber}`} onClose={onClose} busy={busy}>
     <div className="px-6 py-5">
-      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Delete this bill?</h2>
+      <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
+        Delete this bill?
+      </h2>
       <p className="mt-2 text-sm text-slate-600">
-        Bill <b>{bill.billNumber}</b> for <b>{bill.customer || "this customer"}</b> (
-        {rupee(bill.total)}) will be removed from the report and from the totals. This cannot
-        be undone.
+        Bill <b>{bill.billNumber}</b> for{" "}
+        <b>{bill.customer || "this customer"}</b> ({rupee(bill.total)}) will be
+        removed from the report and from the totals. This cannot be undone.
       </p>
       {serverError && (
         <p role="alert" className="mt-3 text-sm font-medium text-rose-600">
@@ -767,6 +1054,7 @@ const Bill = () => {
   // Edit / delete
   const [editingBill, setEditingBill] = useState(null);
   const [deletingBill, setDeletingBill] = useState(null);
+  const [payingBill, setPayingBill] = useState(null);
   const [mutating, setMutating] = useState(false);
   const [modalError, setModalError] = useState("");
   const [toast, setToast] = useState(null); // { type: "success" | "error", text }
@@ -866,7 +1154,10 @@ const Bill = () => {
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         monthMap[key] = monthMap[key] || {
           key,
-          label: d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }),
+          label: d.toLocaleDateString("en-IN", {
+            month: "short",
+            year: "2-digit",
+          }),
           billed: 0,
           received: 0,
         };
@@ -909,7 +1200,10 @@ const Bill = () => {
 
   const pages = Math.max(1, Math.ceil(sortedBills.length / PAGE_SIZE));
   const safePage = Math.min(page, pages);
-  const pageRows = sortedBills.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = sortedBills.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   const monthName = selectedMonth
     ? MONTHS.find((m) => String(m.value) === String(selectedMonth))?.label
@@ -926,10 +1220,50 @@ const Bill = () => {
     setDeletingBill(bill);
   };
 
+  const openPayment = (bill) => {
+    setModalError("");
+    setPayingBill(bill);
+  };
+
+  const savePayment = async (payload) => {
+    if (!payingBill) return;
+    setMutating(true);
+    setModalError("");
+    try {
+      const result = await billApi(
+        `/api/report/bill/${payingBill._id}/payment`,
+        "POST",
+        payload,
+      );
+      if (result?.success) {
+        const key = billKey(payingBill);
+        setBillData((list) =>
+          list.map((b) =>
+            billKey(b) === key ? { ...b, ...(result.bill || {}) } : b,
+          ),
+        );
+        setPayingBill(null);
+        setToast({
+          type: "success",
+          text:
+            result.message || `Payment recorded for ${payingBill.billNumber}.`,
+        });
+      } else {
+        setModalError(result?.message || "Could not record the payment.");
+      }
+    } catch (err) {
+      console.error("Record payment failed:", err);
+      setModalError(err.message || "Could not record the payment.");
+    } finally {
+      setMutating(false);
+    }
+  };
+
   const closeModals = () => {
     if (mutating) return;
     setEditingBill(null);
     setDeletingBill(null);
+    setPayingBill(null);
     setModalError("");
   };
 
@@ -938,16 +1272,25 @@ const Bill = () => {
     setMutating(true);
     setModalError("");
     try {
-      const result = await billApi(UPDATE_BILL_PATH(editingBill._id), "PUT", changes);
+      const result = await billApi(
+        UPDATE_BILL_PATH(editingBill._id),
+        "PUT",
+        changes,
+      );
       if (result?.success) {
         const key = billKey(editingBill);
         setBillData((list) =>
           list.map((b) =>
-            billKey(b) === key ? { ...b, ...changes, ...(result.bill || {}) } : b,
+            billKey(b) === key
+              ? { ...b, ...changes, ...(result.bill || {}) }
+              : b,
           ),
         );
         setEditingBill(null);
-        setToast({ type: "success", text: `Bill ${editingBill.billNumber} updated.` });
+        setToast({
+          type: "success",
+          text: `Bill ${editingBill.billNumber} updated.`,
+        });
       } else {
         setModalError(result?.message || "Could not save the bill.");
       }
@@ -964,7 +1307,10 @@ const Bill = () => {
     setMutating(true);
     setModalError("");
     try {
-      const result = await billApi(DELETE_BILL_PATH(deletingBill._id), "DELETE");
+      const result = await billApi(
+        DELETE_BILL_PATH(deletingBill._id),
+        "DELETE",
+      );
       if (result?.success) {
         const key = billKey(deletingBill);
         setBillData((list) => list.filter((b) => billKey(b) !== key));
@@ -973,7 +1319,10 @@ const Bill = () => {
           return rest;
         });
         setDeletingBill(null);
-        setToast({ type: "success", text: `Bill ${deletingBill.billNumber} deleted.` });
+        setToast({
+          type: "success",
+          text: `Bill ${deletingBill.billNumber} deleted.`,
+        });
       } else {
         setModalError(result?.message || "Could not delete the bill.");
       }
@@ -987,8 +1336,16 @@ const Bill = () => {
 
   /* ---------------- Active filters ---------------- */
   const chips = [
-    selectedMonth && { key: "month", label: monthName, clear: () => setSelectedMonth("") },
-    selectedYear && { key: "year", label: String(selectedYear), clear: () => setSelectedYear("") },
+    selectedMonth && {
+      key: "month",
+      label: monthName,
+      clear: () => setSelectedMonth(""),
+    },
+    selectedYear && {
+      key: "year",
+      label: String(selectedYear),
+      clear: () => setSelectedYear(""),
+    },
     serviceTypeFilter !== "All" && {
       key: "service",
       label: `${serviceTypeFilter} service`,
@@ -1026,12 +1383,18 @@ const Bill = () => {
     const rows = filteredBills.flatMap((bill) =>
       (bill.items || []).map((item, index) => ({
         "Bill No": index === 0 ? bill.billNumber : "",
-        Date: index === 0 ? new Date(bill.date).toLocaleDateString("en-IN") : "",
+        Date:
+          index === 0 ? new Date(bill.date).toLocaleDateString("en-IN") : "",
         Customer: index === 0 ? bill.customer : "",
         Service: index === 0 ? `${bill.billType} Service` : "",
         "Payment Mode": index === 0 ? bill.status : "",
         "Payment Status": index === 0 ? bill.paymentStatus : "",
-        "Paid Date": index === 0 && bill.paymentStatus === "Paid" && (bill.paidDate || bill.date) ? new Date(bill.paidDate || bill.date).toLocaleDateString("en-IN") : "-",
+        "Paid Date":
+          index === 0 &&
+          bill.paymentStatus === "Paid" &&
+          (bill.paidDate || bill.date)
+            ? new Date(bill.paidDate || bill.date).toLocaleDateString("en-IN")
+            : "-",
         Item: item.name,
         Qty: item.qty,
         Price: item.price,
@@ -1041,7 +1404,11 @@ const Bill = () => {
         Outstanding: index === 0 ? (bill.total || 0) - received(bill) : "",
       })),
     );
-    exportToExcel({ data: rows, fileName: `Bills_Report_${today}`, sheetName: "Bills" });
+    exportToExcel({
+      data: rows,
+      fileName: `Bills_Report_${today}`,
+      sheetName: "Bills",
+    });
   };
 
   // The PDF is built only when you click, so changing filters stays fast
@@ -1049,7 +1416,9 @@ const Bill = () => {
     setPdfBusy(true);
     setExportError("");
     try {
-      const blob = await pdf(<AllBillPdf filteredBills={filteredBills} />).toBlob();
+      const blob = await pdf(
+        <AllBillPdf filteredBills={filteredBills} />,
+      ).toBlob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1064,15 +1433,23 @@ const Bill = () => {
     }
   };
 
-  const serviceRows = Object.entries(stats.byService).map(([label, value], i) => ({
-    label: `${label} Service`,
-    value,
-    color: i === 0 ? "bg-[#0B4BAA]" : i === 1 ? "bg-[#00C2CB]" : "bg-slate-400",
-  }));
+  const serviceRows = Object.entries(stats.byService).map(
+    ([label, value], i) => ({
+      label: `${label} Service`,
+      value,
+      color:
+        i === 0 ? "bg-[#0B4BAA]" : i === 1 ? "bg-[#00C2CB]" : "bg-slate-400",
+    }),
+  );
   const modeRows = Object.entries(stats.byMode).map(([label, value]) => ({
     label,
     value,
-    color: label === "Cash" ? "bg-amber-400" : label === "Online" ? "bg-[#0B4BAA]" : "bg-slate-400",
+    color:
+      label === "Cash"
+        ? "bg-amber-400"
+        : label === "Online"
+          ? "bg-[#0B4BAA]"
+          : "bg-slate-400",
   }));
   const statusRows = [
     { label: "Paid", value: stats.paid, color: "bg-emerald-500" },
@@ -1080,7 +1457,8 @@ const Bill = () => {
   ];
 
   const noBillsAtAll = !loading && !error && billData.length === 0;
-  const noMatches = !loading && !error && billData.length > 0 && filteredBills.length === 0;
+  const noMatches =
+    !loading && !error && billData.length > 0 && filteredBills.length === 0;
 
   const scope = `${stats.n} ${stats.n === 1 ? "bill" : "bills"}${
     chips.length ? " matching your filters" : ""
@@ -1117,6 +1495,15 @@ const Bill = () => {
           busy={mutating}
           serverError={modalError}
           onSave={saveBill}
+          onClose={closeModals}
+        />
+      )}
+      {payingBill && (
+        <RecordPaymentModal
+          bill={payingBill}
+          busy={mutating}
+          serverError={modalError}
+          onSave={savePayment}
           onClose={closeModals}
         />
       )}
@@ -1168,14 +1555,18 @@ const Bill = () => {
         <Card>
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold tracking-tight text-slate-800">Filters</h2>
+              <h2 className="text-base font-bold tracking-tight text-slate-800">
+                Filters
+              </h2>
               <p className="mt-0.5 text-sm text-slate-500">
-                These apply to everything below: the summary, charts, bill list and
-                both downloads.
+                These apply to everything below: the summary, charts, bill list
+                and both downloads.
               </p>
             </div>
             <p className="rounded-full bg-[#0B4BAA]/10 px-3 py-1 text-sm font-semibold text-[#0B4BAA]">
-              {loading ? "Loading..." : `${filteredBills.length} of ${billData.length} bills`}
+              {loading
+                ? "Loading..."
+                : `${filteredBills.length} of ${billData.length} bills`}
             </p>
           </div>
 
@@ -1239,7 +1630,11 @@ const Bill = () => {
               value={serviceTypeFilter}
               onChange={setServiceTypeFilter}
               options={opts(
-                [["All", "All"], ["Home", "Home"], ["Clinic", "Clinic"]],
+                [
+                  ["All", "All"],
+                  ["Home", "Home"],
+                  ["Clinic", "Clinic"],
+                ],
                 facets.service,
               )}
             />
@@ -1248,7 +1643,11 @@ const Bill = () => {
               value={paymentModeFilter}
               onChange={setPaymentModeFilter}
               options={opts(
-                [["All", "All"], ["Cash", "Cash"], ["Online", "Online"]],
+                [
+                  ["All", "All"],
+                  ["Cash", "Cash"],
+                  ["Online", "Online"],
+                ],
                 facets.mode,
               )}
             />
@@ -1257,7 +1656,11 @@ const Bill = () => {
               value={paymentStatusFilter}
               onChange={setPaymentStatusFilter}
               options={opts(
-                [["All", "All"], ["Paid", "Paid"], ["Unpaid", "Unpaid"]],
+                [
+                  ["All", "All"],
+                  ["Paid", "Paid"],
+                  ["Unpaid", "Unpaid"],
+                ],
                 facets.status,
               )}
             />
@@ -1299,7 +1702,11 @@ const Bill = () => {
 
       {/* ============ RESULTS ============ */}
       {loading ? (
-        <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading bills">
+        <div
+          className="animate-pulse space-y-6"
+          aria-busy="true"
+          aria-label="Loading bills"
+        >
           <div className="grid gap-4 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-32 rounded-2xl bg-slate-200" />
@@ -1337,7 +1744,9 @@ const Bill = () => {
         </Card>
       ) : noMatches ? (
         <Card className="py-14 text-center">
-          <p className="text-lg font-semibold text-slate-700">No bills match these filters</p>
+          <p className="text-lg font-semibold text-slate-700">
+            No bills match these filters
+          </p>
           <p className="mt-1 text-sm text-slate-400">
             Remove a filter or search term to see more bills.
           </p>
@@ -1374,29 +1783,41 @@ const Bill = () => {
                 label="Outstanding"
                 value={rupee(stats.outstanding)}
                 hint="Still to collect"
-                valueClass={stats.outstanding > 0 ? "text-amber-600" : "text-slate-900"}
+                valueClass={
+                  stats.outstanding > 0 ? "text-amber-600" : "text-slate-900"
+                }
               />
             </div>
             <p className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
               <Icon d={ICONS.check} className="h-4 w-4 text-emerald-600" />
-              Received {rupee(stats.rec)} + Outstanding {rupee(stats.outstanding)} = Total
-              Billed {rupee(stats.billed)}
+              Received {rupee(stats.rec)} + Outstanding{" "}
+              {rupee(stats.outstanding)} = Total Billed {rupee(stats.billed)}
             </p>
           </Section>
 
           {/* ============ 4. PERFORMANCE ============ */}
-          <Section title="Performance" sub="How much of the billing has been collected, and when.">
+          <Section
+            title="Performance"
+            sub="How much of the billing has been collected, and when."
+          >
             <div className="grid gap-6 lg:grid-cols-3">
               <Card>
-                <CardTitle title="Collection rate" sub="Received as a share of billed" />
+                <CardTitle
+                  title="Collection rate"
+                  sub="Received as a share of billed"
+                />
                 <Ring rate={stats.rate} />
                 <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
                   <div>
-                    <dd className="text-lg font-extrabold text-slate-900">{stats.n}</dd>
+                    <dd className="text-lg font-extrabold text-slate-900">
+                      {stats.n}
+                    </dd>
                     <dt className="text-xs text-slate-500">Bills</dt>
                   </div>
                   <div>
-                    <dd className="text-lg font-extrabold text-slate-900">{compact(stats.avg)}</dd>
+                    <dd className="text-lg font-extrabold text-slate-900">
+                      {compact(stats.avg)}
+                    </dd>
                     <dt className="text-xs text-slate-500">Average bill</dt>
                   </div>
                   <div>
@@ -1408,21 +1829,37 @@ const Bill = () => {
                 </dl>
               </Card>
               <Card className="lg:col-span-2">
-                <CardTitle title="Billing by month" sub="Last 12 months in this view" />
+                <CardTitle
+                  title="Billing by month"
+                  sub="Last 12 months in this view"
+                />
                 {stats.months.length ? (
                   <TrendChart data={stats.months} />
                 ) : (
-                  <p className="py-10 text-center text-sm text-slate-400">No dated bills</p>
+                  <p className="py-10 text-center text-sm text-slate-400">
+                    No dated bills
+                  </p>
                 )}
               </Card>
             </div>
           </Section>
 
           {/* ============ 5. BREAKDOWN ============ */}
-          <Section title="Breakdown" sub="Where the billing and payments come from.">
+          <Section
+            title="Breakdown"
+            sub="Where the billing and payments come from."
+          >
             <div className="grid gap-6 md:grid-cols-3">
-              <Breakdown title="By service" sub="Share of billed amount" rows={serviceRows} />
-              <Breakdown title="By payment mode" sub="Share of received amount" rows={modeRows} />
+              <Breakdown
+                title="By service"
+                sub="Share of billed amount"
+                rows={serviceRows}
+              />
+              <Breakdown
+                title="By payment mode"
+                sub="Share of received amount"
+                rows={modeRows}
+              />
               <Breakdown
                 title="By payment status"
                 sub="Number of bills"
@@ -1440,7 +1877,8 @@ const Bill = () => {
             <Card className="!p-0">
               <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-slate-500">
-                  {sortedBills.length} {sortedBills.length === 1 ? "bill" : "bills"}
+                  {sortedBills.length}{" "}
+                  {sortedBills.length === 1 ? "bill" : "bills"}
                   {chips.length > 0 && (
                     <>
                       {" "}
@@ -1455,7 +1893,10 @@ const Bill = () => {
                   )}
                 </p>
                 <div className="flex items-center gap-2.5">
-                  <label htmlFor="sort-bills" className="text-sm font-medium text-slate-500">
+                  <label
+                    htmlFor="sort-bills"
+                    className="text-sm font-medium text-slate-500"
+                  >
                     Sort by
                   </label>
                   <select
@@ -1482,11 +1923,19 @@ const Bill = () => {
                       <th className="px-3 py-3 font-semibold">Service</th>
                       <th className="px-3 py-3 font-semibold">Mode</th>
                       <th className="px-3 py-3 font-semibold">Status</th>
-                      <th className="px-3 py-3 text-right font-semibold">Total</th>
-                      <th className="px-3 py-3 text-right font-semibold">Received</th>
-                      <th className="px-3 py-3 text-right font-semibold">Outstanding</th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        Total
+                      </th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        Received
+                      </th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        Outstanding
+                      </th>
                       {(userCanEdit || userCanDelete) && (
-                        <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                        <th className="px-4 py-3 text-right font-semibold">
+                          Actions
+                        </th>
                       )}
                     </tr>
                   </thead>
@@ -1499,13 +1948,16 @@ const Bill = () => {
                       const hasRefundRecorded = Boolean(
                         bill.refundStatus ||
                         (bill.refundedAmount && bill.refundedAmount > 0) ||
-                        (bill.refundAmount && bill.refundAmount > 0)
+                        (bill.refundAmount && bill.refundAmount > 0),
                       );
-                      const refundedAmt = bill.refundedAmount || bill.refundAmount || 0;
+                      const refundedAmt =
+                        bill.refundedAmount || bill.refundAmount || 0;
                       return (
                         <Fragment key={key}>
                           <tr
-                            onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}
+                            onClick={() =>
+                              setOpen((o) => ({ ...o, [key]: !o[key] }))
+                            }
                             className="cursor-pointer border-t border-slate-100 transition hover:bg-slate-50"
                           >
                             <td className="px-4 py-3">
@@ -1528,35 +1980,66 @@ const Bill = () => {
                               </button>
                             </td>
                             <td className="px-3 py-3">
-                              <p className="font-bold text-slate-800">{bill.billNumber}</p>
+                              <p className="font-bold text-slate-800">
+                                {bill.billNumber}
+                              </p>
                               <p className="text-xs text-slate-400">
-                                {new Date(bill.date).toLocaleDateString("en-GB")}
+                                {new Date(bill.date).toLocaleDateString(
+                                  "en-GB",
+                                )}
                               </p>
                             </td>
                             <td className="px-3 py-3 font-medium text-slate-700">
                               {bill.customer}
                             </td>
-                            <td className="px-3 py-3 text-slate-600">{bill.billType}</td>
+                            <td className="px-3 py-3 text-slate-600">
+                              {bill.billType}
+                            </td>
                             <td className="px-3 py-3">
-                              <Pill tone={bill.status === "Cash" ? "amber" : "blue"}>
-                                {bill.status}{bill.paymentMode && bill.paymentMode !== bill.status ? ` · ${bill.paymentMode}` : ""}
+                              <Pill
+                                tone={bill.status === "Cash" ? "amber" : "blue"}
+                              >
+                                {bill.status}
+                                {bill.paymentMode &&
+                                bill.paymentMode !== bill.status
+                                  ? ` · ${bill.paymentMode}`
+                                  : ""}
                               </Pill>
                               {bill.transactionId && (
-                                <p className="mt-1 text-[11px] font-mono text-slate-500 truncate max-w-[120px]" title={bill.transactionId}>
+                                <p
+                                  className="mt-1 text-[11px] font-mono text-slate-500 truncate max-w-[120px]"
+                                  title={bill.transactionId}
+                                >
                                   Txn: {bill.transactionId}
                                 </p>
                               )}
                             </td>
                             <td className="px-3 py-3">
                               <div className="flex flex-col gap-1 items-start">
-                                <Pill tone={bill.paymentStatus === "Paid" ? "green" : "red"}>
-                                  {bill.paymentStatus}
+                                <Pill
+                                  tone={
+                                    bill.paymentStatus === "Paid"
+                                      ? "green"
+                                      : received(bill) > 0
+                                        ? "amber"
+                                        : "red"
+                                  }
+                                >
+                                  {bill.paymentStatus === "Paid"
+                                    ? "Paid"
+                                    : received(bill) > 0
+                                      ? "Partially Paid"
+                                      : bill.paymentStatus}
                                 </Pill>
-                                {bill.paymentStatus === "Paid" && (bill.paidDate || bill.date) && (
-                                  <span className="text-[11px] text-slate-500 whitespace-nowrap">
-                                    Paid: {new Date(bill.paidDate || bill.date).toLocaleDateString("en-GB")}
-                                  </span>
-                                )}
+                                {bill.paymentStatus === "Paid" &&
+                                  (bill.paidDate || bill.date) && (
+                                    <span className="text-[11px] text-slate-500 whitespace-nowrap">
+                                      Paid:{" "}
+                                      {new Date(
+                                        bill.paidDate || bill.date,
+                                      ).toLocaleDateString("en-GB")}
+                                    </span>
+                                  )}
                                 {hasRefundRecorded && (
                                   <Pill tone="amber">
                                     Refunded ₹{formatINR(refundedAmt)}
@@ -1580,6 +2063,22 @@ const Bill = () => {
                             {(userCanEdit || userCanDelete) && (
                               <td className="px-4 py-3">
                                 <div className="flex items-center justify-end gap-1">
+                                  {userCanEdit &&
+                                    out > 0 &&
+                                    !hasRefundRecorded && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          openPayment(bill);
+                                        }}
+                                        aria-label={`Record payment for bill ${bill.billNumber}`}
+                                        title="Record payment"
+                                        className="rounded-lg p-2 text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                                      >
+                                        <FiCreditCard size={16} />
+                                      </button>
+                                    )}
                                   {userCanEdit && (
                                     <button
                                       type="button"
@@ -1615,21 +2114,39 @@ const Bill = () => {
                           {isOpen && (
                             <tr className="bg-slate-50/70">
                               <td />
-                              <td colSpan={(userCanEdit || userCanDelete) ? 9 : 8} className="px-3 py-3">
+                              <td
+                                colSpan={userCanEdit || userCanDelete ? 9 : 8}
+                                className="px-3 py-3"
+                              >
                                 <table className="w-full max-w-2xl text-sm">
                                   <thead>
                                     <tr className="text-xs uppercase tracking-wider text-slate-400">
-                                      <th className="py-1.5 text-left font-semibold">Item</th>
-                                      <th className="py-1.5 text-right font-semibold">Qty</th>
-                                      <th className="py-1.5 text-right font-semibold">Price</th>
-                                      <th className="py-1.5 text-right font-semibold">Subtotal</th>
+                                      <th className="py-1.5 text-left font-semibold">
+                                        Item
+                                      </th>
+                                      <th className="py-1.5 text-right font-semibold">
+                                        Qty
+                                      </th>
+                                      <th className="py-1.5 text-right font-semibold">
+                                        Price
+                                      </th>
+                                      <th className="py-1.5 text-right font-semibold">
+                                        Subtotal
+                                      </th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {items.map((it, i) => (
-                                      <tr key={it._id || i} className="border-t border-slate-200/70">
-                                        <td className="py-1.5 text-slate-700">{it.name}</td>
-                                        <td className="py-1.5 text-right text-slate-600">{it.qty}</td>
+                                      <tr
+                                        key={it._id || i}
+                                        className="border-t border-slate-200/70"
+                                      >
+                                        <td className="py-1.5 text-slate-700">
+                                          {it.name}
+                                        </td>
+                                        <td className="py-1.5 text-right text-slate-600">
+                                          {it.qty}
+                                        </td>
                                         <td className="py-1.5 text-right text-slate-600">
                                           {rupee(it.price)}
                                         </td>
@@ -1640,7 +2157,10 @@ const Bill = () => {
                                     ))}
                                     {items.length === 0 && (
                                       <tr>
-                                        <td colSpan={4} className="py-2 text-slate-400">
+                                        <td
+                                          colSpan={4}
+                                          className="py-2 text-slate-400"
+                                        >
                                           No items recorded.
                                         </td>
                                       </tr>
@@ -1660,8 +2180,8 @@ const Bill = () => {
               <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 text-sm text-slate-500 sm:flex-row">
                 <span>
                   Showing {(safePage - 1) * PAGE_SIZE + 1}–
-                  {Math.min(safePage * PAGE_SIZE, sortedBills.length)} of {sortedBills.length}{" "}
-                  bills
+                  {Math.min(safePage * PAGE_SIZE, sortedBills.length)} of{" "}
+                  {sortedBills.length} bills
                 </span>
                 <div className="flex items-center gap-2">
                   <button

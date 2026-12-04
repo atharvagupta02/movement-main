@@ -21,6 +21,7 @@ const AttendanceSection = ({
 
   const [date, setDate] = useState(currentDate);
   const [status, setStatus] = useState("Present");
+  const [visitType, setVisitType] = useState("Clinic");
   const [loading, setLoading] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("");
 
@@ -42,12 +43,20 @@ const AttendanceSection = ({
     return [...new Map(months.map((item) => [item.value, item])).values()];
   }, [attendance]);
 
-  const filteredAttendance = selectedMonth
-    ? attendance.filter((a) => {
-        const recordMonth = new Date(a.date).toISOString().slice(0, 7);
-        return recordMonth === selectedMonth;
-      })
-    : attendance;
+  // Newest record first (also used for the downloaded PDF)
+  const filteredAttendance = useMemo(() => {
+    const rows = selectedMonth
+      ? attendance.filter((a) => {
+          const recordMonth = new Date(a.date).toISOString().slice(0, 7);
+          return recordMonth === selectedMonth;
+        })
+      : [...attendance];
+
+    return rows.sort(
+      (a, b) =>
+        new Date(b?.date || 0).getTime() - new Date(a?.date || 0).getTime(),
+    );
+  }, [attendance, selectedMonth]);
 
   const handleSubmit = async () => {
     if (!date || !status) {
@@ -70,6 +79,7 @@ const AttendanceSection = ({
             patientId: patientDetail._id,
             date,
             status,
+            visitType,
           }),
         },
       );
@@ -167,6 +177,16 @@ const AttendanceSection = ({
           <option value="Absent">Absent</option>
         </select>
 
+        <select
+          value={visitType}
+          onChange={(e) => setVisitType(e.target.value)}
+          aria-label="Clinic or home care"
+          className="border px-3 py-2 rounded text-sm "
+        >
+          <option value="Clinic">Clinic</option>
+          <option value="Home Care">Home Care</option>
+        </select>
+
         <button
           disabled={loading}
           onClick={handleSubmit}
@@ -217,6 +237,9 @@ const AttendanceSection = ({
               <tr>
                 <th className="border px-3 py-2 text-left">Date</th>
                 <th className="border px-3 py-2 text-left">Status</th>
+                <th className="border px-3 py-2 text-left">
+                  Clinic / Home Care
+                </th>
               </tr>
             </thead>
 
@@ -233,6 +256,10 @@ const AttendanceSection = ({
                     }`}
                   >
                     {a.status}
+                  </td>
+
+                  <td className="border px-3 py-2 whitespace-nowrap">
+                    {a.visitType || <span className="text-gray-400">-</span>}
                   </td>
                 </tr>
               ))}

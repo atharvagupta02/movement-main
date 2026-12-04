@@ -1,7 +1,11 @@
 import Attendance from "../models/attendanceModel.js";
 import Employee from "../models/employeeModels.js";
 import Patient from "../models/patientModel.js";
-import { istDayRange, istMinutesOfDay, startOfIstDay } from "./attendanceDay.js";
+import {
+  istDayRange,
+  istMinutesOfDay,
+  startOfIstDay,
+} from "./attendanceDay.js";
 
 /**
  * Shift start and grace period used to decide whether an employee check-in
@@ -32,6 +36,7 @@ export const publicRecord = (attendance) =>
         outTime: attendance.outTime || null,
         late: !!attendance.late,
         status: attendance.status,
+        visitType: attendance.visitType || null,
         workedMinutes: workedMinutes(attendance),
       }
     : null;
@@ -47,7 +52,12 @@ export const publicRecord = (attendance) =>
  *
  * Returns { action: "in" | "out" | "done", attendance }.
  */
-export const punchRecord = async ({ type, subjectId, now = new Date() }) => {
+export const punchRecord = async ({
+  type,
+  subjectId,
+  now = new Date(),
+  visitType,
+}) => {
   const { start, end } = istDayRange(now);
 
   let attendance = await Attendance.findOne({
@@ -58,7 +68,8 @@ export const punchRecord = async ({ type, subjectId, now = new Date() }) => {
 
   // Patients have no shift, so only employees can be late.
   const lateFor = () =>
-    type === "employee" && istMinutesOfDay(now) > SHIFT_START_MINUTES + GRACE_MINUTES;
+    type === "employee" &&
+    istMinutesOfDay(now) > SHIFT_START_MINUTES + GRACE_MINUTES;
 
   if (!attendance) {
     attendance = await Attendance.create({
@@ -68,6 +79,7 @@ export const punchRecord = async ({ type, subjectId, now = new Date() }) => {
       type,
       inTime: now,
       late: lateFor(),
+      ...(visitType ? { visitType } : {}),
     });
 
     await MODELS[type].findByIdAndUpdate(subjectId, {
@@ -81,6 +93,7 @@ export const punchRecord = async ({ type, subjectId, now = new Date() }) => {
     attendance.inTime = now;
     attendance.status = "Present";
     attendance.late = lateFor();
+    if (visitType) attendance.visitType = visitType;
     await attendance.save();
     return { action: "in", attendance };
   }

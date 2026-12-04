@@ -50,9 +50,9 @@ const TreatmentPlan = () => {
     // console.log("forms", forms);
     if (forms?.length) {
       setFormData((prev) => ({
-        ...prev, 
+        ...prev,
         exercises: forms[0]?.exercises,
-        progressionStrategy: forms[0]?.progressionStrategy
+        progressionStrategy: forms[0]?.progressionStrategy,
       }));
     }
     setActiveRecords([...forms].reverse());
@@ -79,7 +79,7 @@ const TreatmentPlan = () => {
             token: localStorage.getItem("token"),
           },
           body: JSON.stringify(payLoad),
-        }
+        },
       );
       const result = await response.json();
       // console.log("result create ", result);
@@ -98,8 +98,6 @@ const TreatmentPlan = () => {
     }
   };
 
-
-
   const handleDownloadPDF = (plan) => {
     const doc = new jsPDF();
     doc.setFontSize(16);
@@ -112,14 +110,14 @@ const TreatmentPlan = () => {
 
     const exercisesLines = doc.splitTextToSize(
       `Exercises: ${plan.exercises}`,
-      170
+      170,
     );
     doc.text(exercisesLines, marginLeft, currentHeight);
     currentHeight += exercisesLines.length * 10;
 
     const strategyLines = doc.splitTextToSize(
       `Progression Strategy: ${plan.progressionStrategy}`,
-      170
+      170,
     );
     doc.text(strategyLines, marginLeft, currentHeight);
     currentHeight += strategyLines.length * 10;
@@ -226,9 +224,6 @@ const TreatmentPlan = () => {
         data={selectedRecord}
         title={`${activeTab} Assessment`}
         assessmentType={activeTab}
-        onDownloadPdf={() => {
-          console.log("Download PDF for", activeTab, selectedRecord);
-        }}
       />
     </div>
   );

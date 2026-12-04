@@ -50,15 +50,12 @@ const TreatmentSection = ({ treatment, patientDetail }) => {
           ))}
         </ul>
       )}
-       <AssessmentDetailsModal
+      <AssessmentDetailsModal
         open={openModal}
         onClose={() => setOpenModal(false)}
         data={selectedRecord}
         title={`${activeTab} Assessment`}
         assessmentType={activeTab}
-        onDownloadPdf={() => {
-          // console.log("Download PDF for", activeTab, selectedRecord);
-        }}
       />
     </section>
   );

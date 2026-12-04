@@ -262,7 +262,11 @@ const suggestionStyles = PDFStyleSheet.create({
 // SUGGESTION PDF DOCUMENT
 // ==========================================
 
-const PdfSuggestionDocument = ({ patientDetail, suggestionText }) => {
+const PdfSuggestionDocument = ({
+  patientDetail,
+  suggestionText,
+  createdAt,
+}) => {
   const personal = patientDetail?.personalDetails || {};
 
   return (
@@ -278,7 +282,9 @@ const PdfSuggestionDocument = ({ patientDetail, suggestionText }) => {
             </Text>
           </View>
 
-          <Text style={suggestionStyles.meta}>Created On: {formatDate()}</Text>
+          <Text style={suggestionStyles.meta}>
+            Created On: {formatDate(createdAt || new Date())}
+          </Text>
         </View>
 
         <View style={suggestionStyles.divider} />
@@ -595,13 +601,74 @@ const PatientDetails = () => {
     }
   };
 
-  const generateSuggestionBlob = async () => {
+  const generateSuggestionBlob = async (
+    text = suggestionText,
+    createdAt = null,
+  ) => {
     return await pdf(
       <PdfSuggestionDocument
         patientDetail={patientDetail}
-        suggestionText={suggestionText}
+        suggestionText={text}
+        createdAt={createdAt}
       />,
     ).toBlob();
+  };
+
+  // DOWNLOAD A SAVED (OLD) SUGGESTION
+  const downloadSavedSuggestion = async (suggestion) => {
+    try {
+      const blob = await generateSuggestionBlob(
+        suggestion?.text,
+        suggestion?.createdAt,
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const day = suggestion?.createdAt
+        ? new Date(suggestion.createdAt).toISOString().slice(0, 10)
+        : "saved";
+
+      link.href = url;
+      link.download = `Movement-Rehab-Suggestion-${day}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Saved suggestion download error:", error);
+      alert("Unable to generate suggestion PDF.");
+    }
+  };
+
+  // PRINT A SAVED (OLD) SUGGESTION
+  const printSavedSuggestion = async (suggestion) => {
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert("Please allow pop-ups to print the PDF.");
+      return;
+    }
+
+    printWindow.document.write(
+      "<html><head><title>Movement Rehab Suggestion</title></head><body>Generating PDF...</body></html>",
+    );
+
+    try {
+      const blob = await generateSuggestionBlob(
+        suggestion?.text,
+        suggestion?.createdAt,
+      );
+      const url = URL.createObjectURL(blob);
+      printWindow.location.href = url;
+      printWindow.addEventListener(
+        "afterprint",
+        () => URL.revokeObjectURL(url),
+        { once: true },
+      );
+    } catch (error) {
+      console.error("Saved suggestion print error:", error);
+      printWindow.close();
+      alert("Unable to generate suggestion PDF.");
+    }
   };
 
   // DOWNLOAD SUGGESTION PDF
@@ -790,6 +857,30 @@ Please bring all previous reports during the next visit.`}
                       {new Date(suggestion.createdAt).toLocaleString()}
                     </p>
                   )}
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => downloadSavedSuggestion(suggestion)}
+                      className="rounded-md bg-[#003A80] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-900"
+                    >
+                      ↓ Download PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printSavedSuggestion(suggestion)}
+                      className="rounded-md border border-[#003A80] px-3 py-1.5 text-xs font-medium text-[#003A80] transition hover:bg-blue-50"
+                    >
+                      Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSuggestionText(suggestion.text || "")}
+                      className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-100"
+                    >
+                      Load into editor
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

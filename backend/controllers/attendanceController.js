@@ -621,6 +621,11 @@ export const createAttendance = async (req, res) => {
       });
     }
 
+    // Optional: Clinic or Home Care (left unset when not provided)
+    const visitType = ["Clinic", "Home Care"].includes(req.body.visitType)
+      ? req.body.visitType
+      : undefined;
+
     const hasAccess = await hasPatientAccess(req, patientId);
 
     if (!hasAccess) {
@@ -671,6 +676,7 @@ export const createAttendance = async (req, res) => {
       date: start,
       status,
       type: "patient",
+      ...(visitType ? { visitType } : {}),
     });
 
     const updatePatient = await Patient.findByIdAndUpdate(
@@ -1349,6 +1355,7 @@ export const patientAttendanceDay = async (req, res) => {
         patientId: patient._id,
         ...details,
         status: record?.status || null,
+        visitType: record?.visitType || null,
         attendanceId: record?._id || null,
         date: record?.date || start,
       };
