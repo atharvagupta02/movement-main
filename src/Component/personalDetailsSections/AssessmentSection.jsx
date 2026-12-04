@@ -151,7 +151,7 @@ const AssessmentSection = ({ assessment, patientDetail }) => {
 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-[#0f1b3d]">
-                    Add {item.name}
+                    {item.name}
                   </span>
                   <span className="text-xs text-slate-500">
                     Start a new record
@@ -211,7 +211,7 @@ const AssessmentSection = ({ assessment, patientDetail }) => {
               </p>
 
               <p className="mt-0.5 text-sm text-slate-500">
-                Add the first assessment to start tracking progress.
+                Select an option above to start tracking progress.
               </p>
 
               <button
@@ -220,7 +220,7 @@ const AssessmentSection = ({ assessment, patientDetail }) => {
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1b3f8f] to-[#2a62b8] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4fbfc7] focus-visible:ring-offset-2"
               >
                 <Icon d={ICONS.plus} className="h-4 w-4" />
-                Add {activeTab}
+                {activeTab}
               </button>
             </div>
           ) : (
