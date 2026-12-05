@@ -575,7 +575,6 @@
 
 // export default CreateBill;
 
-
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
@@ -611,23 +610,17 @@ const CreateBill = () => {
   const editBill = location?.state?.editBill;
   const isEditMode = Boolean(editBill?._id);
   const sortedBills = [...previousBill].sort(
-    (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
   );
 
   const latestBill = sortedBills[sortedBills.length - 1];
 
-  const amountInWallet = Math.max(
-    0,
-    Number(latestBill?.amountInWallet || 0)
-  );
+  const amountInWallet = Math.max(0, Number(latestBill?.amountInWallet || 0));
 
   const alreadyBilledSessions = previousBill.reduce(
     (sum, bill) =>
-      sum +
-      (Number(bill.sessionsBilled) ||
-        Number(bill?.items?.[0]?.qty) ||
-        0),
-    0
+      sum + (Number(bill.sessionsBilled) || Number(bill?.items?.[0]?.qty) || 0),
+    0,
   );
 
   const [billNumber, setBillNumber] = useState("");
@@ -638,9 +631,7 @@ const CreateBill = () => {
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [transactionId, setTransactionId] = useState("");
 
-  const [items, setItems] = useState([
-    { name: "", qty: 1, price: 0 },
-  ]);
+  const [items, setItems] = useState([{ name: "", qty: 1, price: 0 }]);
 
   const [advancePayment, setAdvancePayment] = useState("0");
   const [paymentStatus, setPaymentStatus] = useState("Unpaid");
@@ -673,7 +664,9 @@ const CreateBill = () => {
       }
       setBillType(editBill.billType || "Home");
       setStatus(editBill.status || "Cash");
-      setPaymentMode(editBill.paymentMode || (editBill.status === "Cash" ? "Cash" : "UPI"));
+      setPaymentMode(
+        editBill.paymentMode || (editBill.status === "Cash" ? "Cash" : "UPI"),
+      );
       setTransactionId(editBill.transactionId || "");
       setPaymentStatus(editBill.paymentStatus || "Unpaid");
       setAdvancePayment(String(editBill.advancePayment ?? 0));
@@ -684,7 +677,7 @@ const CreateBill = () => {
             name: it.name || "",
             qty: Number(it.qty) || 1,
             price: Number(it.price) || 0,
-          }))
+          })),
         );
       }
       return;
@@ -696,13 +689,10 @@ const CreateBill = () => {
 
     if (attendance.length > 0) {
       const presentCount = attendance.filter(
-        (item) => item?.status === "Present"
+        (item) => item?.status === "Present",
       ).length;
 
-      const remaining = Math.max(
-        0,
-        presentCount - alreadyBilledSessions
-      );
+      const remaining = Math.max(0, presentCount - alreadyBilledSessions);
 
       setItems([
         {
@@ -721,21 +711,15 @@ const CreateBill = () => {
         i === index
           ? {
               ...item,
-              [field]:
-                field === "qty" || field === "price"
-                  ? value
-                  : value,
+              [field]: field === "qty" || field === "price" ? value : value,
             }
-          : item
-      )
+          : item,
+      ),
     );
   };
 
   const addItem = () => {
-    setItems((previous) => [
-      ...previous,
-      { name: "", qty: 1, price: 0 },
-    ]);
+    setItems((previous) => [...previous, { name: "", qty: 1, price: 0 }]);
   };
 
   const removeItem = (index) => {
@@ -744,9 +728,7 @@ const CreateBill = () => {
       return;
     }
 
-    setItems((previous) =>
-      previous.filter((_, i) => i !== index)
-    );
+    setItems((previous) => previous.filter((_, i) => i !== index));
   };
 
   // Bill calculations
@@ -757,41 +739,30 @@ const CreateBill = () => {
           sum +
           Math.max(0, Number(item.qty) || 0) *
             Math.max(0, Number(item.price) || 0),
-        0
+        0,
       ),
-    [items]
+    [items],
   );
 
-  const discountAmount = Math.min(
-    total,
-    Math.max(0, Number(discount) || 0)
-  );
+  const discountAmount = Math.min(total, Math.max(0, Number(discount) || 0));
 
   const finalTotal = Math.max(0, total - discountAmount);
 
-  const actualAdvance = Math.max(
-    0,
-    Number(advancePayment) || 0
-  );
-
-  const totalAvailablePayment = actualAdvance + amountInWallet;
+  const actualAdvance = Math.max(0, Number(advancePayment) || 0);
 
   // Paid means the entire bill is paid.
-  // Unpaid means only actual advance and wallet count as paid.
+  // Unpaid means only the advance actually received counts as paid. The wallet
+  // figure on a bill is the balance still due, not money received.
   const effectivePaidAmount =
-    paymentStatus === "Paid"
-      ? finalTotal
-      : Math.min(finalTotal, totalAvailablePayment);
+    paymentStatus === "Paid" ? finalTotal : Math.min(finalTotal, actualAdvance);
 
-  const balanceRemaining = Math.max(
-    0,
-    finalTotal - effectivePaidAmount
-  );
+  const balanceRemaining = Math.max(0, finalTotal - effectivePaidAmount);
 
-  const remainingWallet = Math.max(
-    0,
-    totalAvailablePayment - finalTotal
-  );
+  // Anything received above the bill amount
+  const remainingWallet = Math.max(0, actualAdvance - finalTotal);
+
+  // Saved on the bill and shown as "Wallet Adjustment": the balance still due
+  const walletAdjustment = balanceRemaining;
 
   // Fetch bill number
   const fetchBillData = async () => {
@@ -800,8 +771,10 @@ const CreateBill = () => {
       const response = await fetch(
         `${import.meta.env.VITE_BACKEND_URL}/api/report/nextBillNumber`,
         {
-          headers: { ...(token ? { token, Authorization: `Bearer ${token}` } : {}) },
-        }
+          headers: {
+            ...(token ? { token, Authorization: `Bearer ${token}` } : {}),
+          },
+        },
       );
 
       const result = await response.json().catch(() => ({}));
@@ -812,15 +785,19 @@ const CreateBill = () => {
         const bRes = await fetch(
           `${import.meta.env.VITE_BACKEND_URL}/api/report/bill`,
           {
-            headers: { ...(token ? { token, Authorization: `Bearer ${token}` } : {}) },
-          }
+            headers: {
+              ...(token ? { token, Authorization: `Bearer ${token}` } : {}),
+            },
+          },
         );
         const bResult = await bRes.json().catch(() => ({}));
         if (bResult.success && bResult.data?.length > 0) {
           let maxSeq = 0;
           let year = "2025";
           for (const item of bResult.data) {
-            const m = String(item.billNumber || "").match(/^(?:MOV|INV)-(\d{4})-(\d+)$/i);
+            const m = String(item.billNumber || "").match(
+              /^(?:MOV|INV)-(\d{4})-(\d+)$/i,
+            );
             if (m) {
               const seq = parseInt(m[2], 10);
               if (seq > maxSeq) {
@@ -862,7 +839,7 @@ const CreateBill = () => {
     actualTotal: total,
     discount: discountAmount,
     advancePayment: actualAdvance,
-    amountInWallet,
+    amountInWallet: walletAdjustment,
     paidAmount: effectivePaidAmount,
     balanceRemaining,
     remainingWallet,
@@ -934,13 +911,7 @@ Thank you for choosing Movement Rehab.
       return;
     }
 
-    if (
-      items.some(
-        (item) =>
-          Number(item.qty) < 0 ||
-          Number(item.price) < 0
-      )
-    ) {
+    if (items.some((item) => Number(item.qty) < 0 || Number(item.price) < 0)) {
       alert("Quantity and price cannot be negative.");
       return;
     }
@@ -950,7 +921,7 @@ Thank you for choosing Movement Rehab.
       return;
     }
 
-    if (actualAdvance > finalTotal + amountInWallet) {
+    if (actualAdvance > finalTotal) {
       alert("Advance payment exceeds the available bill amount.");
       return;
     }
@@ -961,10 +932,13 @@ Thank you for choosing Movement Rehab.
       customer,
       date,
       status,
-      paymentMode: status === "Cash" ? "Cash" : (paymentMode || "UPI"),
+      paymentMode: status === "Cash" ? "Cash" : paymentMode || "UPI",
       transactionId: status === "Cash" ? "" : transactionId.trim(),
       paymentStatus,
-      paidDate: paymentStatus === "Paid" ? (editBill?.paidDate || date || new Date()) : null,
+      paidDate:
+        paymentStatus === "Paid"
+          ? editBill?.paidDate || date || new Date()
+          : null,
       items,
 
       total: finalTotal,
@@ -973,7 +947,7 @@ Thank you for choosing Movement Rehab.
       // Preserve actual advance entered
       advancePayment: actualAdvance,
 
-      amountInWallet,
+      amountInWallet: walletAdjustment,
 
       // Effective paid amount, including full amount when Paid
       paidAmount: effectivePaidAmount,
@@ -1018,20 +992,18 @@ Thank you for choosing Movement Rehab.
 
       if (!response.ok || !result?.success) {
         throw new Error(
-          result?.message || `Failed to ${isEditMode ? "update" : "save"} bill`
+          result?.message || `Failed to ${isEditMode ? "update" : "save"} bill`,
         );
       }
 
       alert(`Bill ${isEditMode ? "updated" : "created"} successfully!`);
 
-      navigate(
-        patient_id
-          ? `/PatientDetails/${patient_id}`
-          : -1
-      );
+      navigate(patient_id ? `/PatientDetails/${patient_id}` : -1);
     } catch (error) {
       console.error("Submit bill error:", error);
-      alert(error.message || `Failed to ${isEditMode ? "update" : "submit"} bill.`);
+      alert(
+        error.message || `Failed to ${isEditMode ? "update" : "submit"} bill.`,
+      );
     } finally {
       setCreateBillLoading(false);
     }
@@ -1040,7 +1012,7 @@ Thank you for choosing Movement Rehab.
   const handleDeleteBill = async () => {
     if (!isEditMode || !editBill?._id) {
       const confirmDiscard = window.confirm(
-        "Are you sure you want to discard this bill and go back?"
+        "Are you sure you want to discard this bill and go back?",
       );
       if (confirmDiscard) {
         navigate(patient_id ? `/PatientDetails/${patient_id}` : -1);
@@ -1049,7 +1021,7 @@ Thank you for choosing Movement Rehab.
     }
 
     const confirmDelete = window.confirm(
-      `Are you sure you want to delete invoice ${billNumber || editBill?.billNumber}? This action cannot be undone.`
+      `Are you sure you want to delete invoice ${billNumber || editBill?.billNumber}? This action cannot be undone.`,
     );
     if (!confirmDelete) return;
 
@@ -1067,7 +1039,7 @@ Thank you for choosing Movement Rehab.
             token: token || "",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-        }
+        },
       );
 
       const contentType = response.headers.get("content-type");
@@ -1101,11 +1073,9 @@ Thank you for choosing Movement Rehab.
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
-
       {/* Top navigation */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-8">
-
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(-1)}
@@ -1132,7 +1102,6 @@ Thank you for choosing Movement Rehab.
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-7 md:px-8">
-
         {/* Page heading */}
         <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
@@ -1159,10 +1128,8 @@ Thank you for choosing Movement Rehab.
         </div>
 
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
-
           {/* Left content */}
           <div className="space-y-6 xl:col-span-2">
-
             {/* Patient and bill information */}
             <section className={cardClass}>
               <div className="mb-5 flex items-center gap-3">
@@ -1181,7 +1148,6 @@ Thank you for choosing Movement Rehab.
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-600">
                     Invoice Number
@@ -1287,14 +1253,17 @@ Thank you for choosing Movement Rehab.
                         type="button"
                         onClick={() => removeItem(index)}
                         className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
-                        title={items.length === 1 ? "Clear service" : "Remove service"}
+                        title={
+                          items.length === 1
+                            ? "Clear service"
+                            : "Remove service"
+                        }
                       >
                         <Trash2 size={17} />
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-
                       <div className="sm:col-span-5">
                         <label className="mb-1.5 block text-xs font-medium text-slate-500">
                           Service Name
@@ -1303,11 +1272,7 @@ Thank you for choosing Movement Rehab.
                         <input
                           value={item.name}
                           onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "name",
-                              e.target.value
-                            )
+                            handleItemChange(index, "name", e.target.value)
                           }
                           placeholder="Physiotherapy Session"
                           className={inputClass}
@@ -1324,11 +1289,7 @@ Thank you for choosing Movement Rehab.
                           min="0"
                           value={item.qty}
                           onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "qty",
-                              e.target.value
-                            )
+                            handleItemChange(index, "qty", e.target.value)
                           }
                           className={inputClass}
                         />
@@ -1344,11 +1305,7 @@ Thank you for choosing Movement Rehab.
                           min="0"
                           value={item.price}
                           onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "price",
-                              e.target.value
-                            )
+                            handleItemChange(index, "price", e.target.value)
                           }
                           className={inputClass}
                         />
@@ -1360,9 +1317,9 @@ Thank you for choosing Movement Rehab.
                         </label>
 
                         <div className="flex h-[46px] items-center rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-900">
-                          ₹{formatAmount(
-                            Number(item.qty || 0) *
-                              Number(item.price || 0)
+                          ₹
+                          {formatAmount(
+                            Number(item.qty || 0) * Number(item.price || 0),
                           )}
                         </div>
                       </div>
@@ -1391,9 +1348,7 @@ Thank you for choosing Movement Rehab.
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-slate-900">
-                    Payment Details
-                  </h3>
+                  <h3 className="font-bold text-slate-900">Payment Details</h3>
                   <p className="text-xs text-slate-500">
                     Configure payment and advance information
                   </p>
@@ -1401,7 +1356,6 @@ Thank you for choosing Movement Rehab.
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-600">
                     Payment Method
@@ -1463,9 +1417,7 @@ Thank you for choosing Movement Rehab.
 
                   <select
                     value={paymentStatus}
-                    onChange={(e) =>
-                      setPaymentStatus(e.target.value)
-                    }
+                    onChange={(e) => setPaymentStatus(e.target.value)}
                     className={inputClass}
                   >
                     <option value="Unpaid">Unpaid</option>
@@ -1482,9 +1434,7 @@ Thank you for choosing Movement Rehab.
                     type="number"
                     min="0"
                     value={advancePayment}
-                    onChange={(e) =>
-                      setAdvancePayment(e.target.value)
-                    }
+                    onChange={(e) => setAdvancePayment(e.target.value)}
                     className={inputClass}
                     placeholder="Enter advance"
                   />
@@ -1548,18 +1498,12 @@ Thank you for choosing Movement Rehab.
 
           {/* Right summary */}
           <aside className="space-y-6 xl:sticky xl:top-24">
-
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
               <div className="bg-slate-900 p-5 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-300">
-                      Invoice Summary
-                    </p>
-                    <h3 className="mt-1 text-xl font-bold">
-                      Payment Overview
-                    </h3>
+                    <p className="text-sm text-slate-300">Invoice Summary</p>
+                    <h3 className="mt-1 text-xl font-bold">Payment Overview</h3>
                   </div>
 
                   <div className="rounded-xl bg-white/10 p-3">
@@ -1569,31 +1513,24 @@ Thank you for choosing Movement Rehab.
               </div>
 
               <div className="space-y-4 p-5">
-
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">
-                    Service Amount
-                  </span>
+                  <span className="text-slate-500">Service Amount</span>
                   <span className="font-semibold text-slate-800">
                     ₹{formatAmount(total)}
                   </span>
                 </div>
 
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">
-                    Discount
-                  </span>
+                  <span className="text-slate-500">Discount</span>
                   <span className="font-semibold text-red-500">
                     - ₹{formatAmount(discountAmount)}
                   </span>
                 </div>
 
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">
-                    Wallet Adjustment
-                  </span>
+                  <span className="text-slate-500">Wallet Adjustment</span>
                   <span className="font-semibold text-slate-800">
-                    ₹{formatAmount(amountInWallet)}
+                    ₹{formatAmount(walletAdjustment)}
                   </span>
                 </div>
 
@@ -1620,7 +1557,7 @@ Thank you for choosing Movement Rehab.
                   <p className="mt-1 text-xs text-emerald-700">
                     {paymentStatus === "Paid"
                       ? "Full invoice amount considered paid"
-                      : "Advance payment + wallet adjustment"}
+                      : "Advance payment received"}
                   </p>
                 </div>
 
@@ -1671,16 +1608,11 @@ Thank you for choosing Movement Rehab.
 
             {/* Actions */}
             <section className={cardClass}>
-              <h3 className="mb-4 font-bold text-slate-900">
-                Invoice Actions
-              </h3>
+              <h3 className="mb-4 font-bold text-slate-900">Invoice Actions</h3>
 
               <div className="space-y-3">
-
                 <button
-                  onClick={() =>
-                    setReviewBill(currentBillData)
-                  }
+                  onClick={() => setReviewBill(currentBillData)}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   <FileText size={17} />
@@ -1697,10 +1629,7 @@ Thank you for choosing Movement Rehab.
 
                 <PDFDownloadLink
                   document={
-                    <BillPdf
-                      bill={currentBillData}
-                      patient={patientDetail}
-                    />
+                    <BillPdf bill={currentBillData} patient={patientDetail} />
                   }
                   fileName={`Bill-${billNumber}.pdf`}
                 >
@@ -1710,9 +1639,7 @@ Thank you for choosing Movement Rehab.
                       className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 mt-3 transition hover:bg-blue-100 disabled:opacity-50"
                     >
                       <Download size={18} />
-                      {loading
-                        ? "Generating PDF..."
-                        : "Download PDF"}
+                      {loading ? "Generating PDF..." : "Download PDF"}
                     </button>
                   )}
                 </PDFDownloadLink>
@@ -1726,8 +1653,8 @@ Thank you for choosing Movement Rehab.
                   {deleteBillLoading
                     ? "Deleting Invoice..."
                     : isEditMode
-                    ? "Delete Invoice"
-                    : "Discard Bill"}
+                      ? "Delete Invoice"
+                      : "Discard Bill"}
                 </button>
                 <button
                   onClick={handleSubmit}
@@ -1735,7 +1662,11 @@ Thank you for choosing Movement Rehab.
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {createBillLoading ? (
-                    isEditMode ? "Updating Bill..." : "Saving Bill..."
+                    isEditMode ? (
+                      "Updating Bill..."
+                    ) : (
+                      "Saving Bill..."
+                    )
                   ) : (
                     <>
                       <CheckCircle2 size={18} />

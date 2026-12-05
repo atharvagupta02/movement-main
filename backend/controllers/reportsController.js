@@ -1060,7 +1060,14 @@ const recordBillPayment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Bill not found" });
     }
-    if (bill.paymentStatus === "Paid") {
+    const wasPaid = bill.paymentStatus === "Paid";
+    const recordedBefore = Number(bill.advancePayment || 0);
+    // An older bill can be marked Paid while only part of it (the advance) was
+    // ever recorded. Those bills can still record the unrecorded balance.
+    if (
+      wasPaid &&
+      !(recordedBefore > 0 && recordedBefore < Number(bill.total || 0))
+    ) {
       return res
         .status(400)
         .json({ success: false, message: "This bill is already fully paid." });
@@ -1102,13 +1109,14 @@ const recordBillPayment = async (req, res) => {
       set.paymentStatus = "Paid";
       set.paidDate = paymentDate;
     }
+    // A bill that was already Paid stays Paid.
+    if (wasPaid) set.paymentStatus = "Paid";
 
     // The advancePayment match makes this safe if two people record a
     // payment at the same moment: the second one fails instead of overwriting.
     const updated = await billModel.findOneAndUpdate(
       {
         _id: id,
-        paymentStatus: { $ne: "Paid" },
         advancePayment: bill.advancePayment,
       },
       {

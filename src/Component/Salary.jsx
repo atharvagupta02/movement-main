@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo } from "react";
 import SalaryReportPdf from "./pdf/SalaryReportPdf";
 import PdfTemplate from "./pdf/PdfTemplate";
 import {
@@ -412,6 +412,34 @@ const shareSalaryOnWhatsApp = (emp) => {
   );
 };
 
+// Names are compared without titles (Dr., Mr., Mrs. ...), dots and extra
+// spaces, so "Dr. Amrita Singh Suman" still matches "Amrita Singh Suman".
+const normalizeName = (name) =>
+  String(name || "")
+    .toLowerCase()
+    .replace(/\b(dr|mr|mrs|ms|miss|prof)\b\.?/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// Role and employment type always come from the employee record, so old
+// salary rows that stored the qualification show the job post instead.
+// Display and slips only: the saved salary rows are not rewritten.
+const applyEmployeeProfile = (emp, allEmployees) => {
+  const wanted = normalizeName(emp?.name);
+  const list = allEmployees || [];
+  const match = wanted
+    ? list.find((e) => normalizeName(e?.personalDetails?.fullName) === wanted)
+    : null;
+  const post = match?.personalDetails?.employeePost;
+  const type = match?.personalDetails?.employeeType;
+  return {
+    ...emp,
+    role: post && post !== "No Post" ? post : emp?.role || "",
+    employeeType: type || emp?.employeeType || "",
+  };
+};
+
 const blankEmployee = () => ({
   name: "",
   role: "",
@@ -551,7 +579,7 @@ const Salary = () => {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
 
-  const [salaryData, setSalaryData] = useState([]);
+  const [rawSalaryData, setSalaryData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -570,6 +598,18 @@ const Salary = () => {
   const [quickDate, setQuickDate] = useState("");
 
   const [allEmployeeData, setAllEmployeeData] = useState([]);
+
+  // Every view (sheet, totals, role breakdown, export, slips) reads this one.
+  const salaryData = useMemo(
+    () =>
+      rawSalaryData.map((entry) => ({
+        ...entry,
+        employees: (entry.employees || []).map((emp) =>
+          applyEmployeeProfile(emp, allEmployeeData),
+        ),
+      })),
+    [rawSalaryData, allEmployeeData],
+  );
 
   // Id of the employee row whose slip PDF is being generated
   const [slipBusy, setSlipBusy] = useState(null);
@@ -729,6 +769,9 @@ const Salary = () => {
     const payload = {
       employees: employees.map(({ paymentMode, paymentDate, ...rest }) => ({
         ...rest,
+        employeeType:
+          rest.employeeType ||
+          applyEmployeeProfile(rest, allEmployeeData).employeeType,
         deduction: num(rest.deduction),
         deductionReason: num(rest.deduction) > 0 ? rest.deductionReason : "",
         ...(rest.paid ? { paymentMode, paymentDate } : {}),
@@ -871,24 +914,8 @@ const Salary = () => {
     }
   };
 
-  // Older salary rows saved the qualification as the role and have no
-  // employment type. Fill both from the employee record (matched by name).
-  const withEmployeeProfile = (emp) => {
-    const match = allEmployeeData.find(
-      (e) =>
-        (e?.personalDetails?.fullName || "").trim().toLowerCase() ===
-        String(emp?.name || "")
-          .trim()
-          .toLowerCase(),
-    );
-    const post = match?.personalDetails?.employeePost;
-    const type = match?.personalDetails?.employeeType;
-    return {
-      ...emp,
-      role: post || emp.role,
-      employeeType: emp.employeeType || type || "",
-    };
-  };
+  const withEmployeeProfile = (emp) =>
+    applyEmployeeProfile(emp, allEmployeeData);
 
   const handleDownloadSlip = async (emp) => {
     setSlipBusy(emp._id);
@@ -990,6 +1017,7 @@ const Salary = () => {
             : "",
         Name: emp.name,
         Role: emp.role,
+        "Employment Type": emp.employeeType || "-",
         Month: emp.month,
         "Gross Salary": grossOf(emp),
         Deduction: deductionOf(emp),
@@ -1587,27 +1615,16 @@ const Salary = () => {
                           <FieldLabel htmlFor={`type-${idx}`}>
                             Employment type
                           </FieldLabel>
-                          <select
+                          <input
                             id={`type-${idx}`}
+                            type="text"
                             value={emp.employeeType || ""}
-                            onChange={(e) =>
-                              handleChange(idx, "employeeType", e.target.value)
-                            }
-                            className={FIELD}
-                          >
-                            <option value="">Select type</option>
-                            <option value="Full Time">Full Time</option>
-                            <option value="Part Time">Part Time</option>
-                            <option value="Visiting Consultant">
-                              Visiting Consultant
-                            </option>
-                            <option value="Home Visit Therapist">
-                              Home Visit Therapist
-                            </option>
-                            <option value="Intern / Trainee">
-                              Intern / Trainee
-                            </option>
-                          </select>
+                            readOnly
+                            tabIndex={-1}
+                            placeholder="Auto"
+                            title="Filled automatically from the employee record"
+                            className={`${FIELD} cursor-default bg-slate-50 text-slate-700`}
+                          />
                         </div>
 
                         <div>

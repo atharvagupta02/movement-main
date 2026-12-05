@@ -148,9 +148,6 @@
 
 // export default BillReview;
 
-
-
-
 import React from "react";
 import {
   X,
@@ -174,39 +171,26 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
     });
 
   // Bill calculations - same logic as CreateBill.jsx
-  const actualTotal = Number(
-    bill.actualTotal ?? bill.total ?? 0
-  );
+  const actualTotal = Number(bill.actualTotal ?? bill.total ?? 0);
 
   const discount = Number(bill.discount || 0);
 
-  const finalTotal = Math.max(
-    0,
-    Number(bill.total ?? actualTotal - discount)
-  );
+  const finalTotal = Math.max(0, Number(bill.total ?? actualTotal - discount));
 
   const advancePayment = Number(bill.advancePayment || 0);
   const amountInWallet = Number(bill.amountInWallet || 0);
 
-  const totalAvailablePayment =
-    advancePayment + amountInWallet;
-
   // PAID = Full bill amount paid
-  // UNPAID = Only advance + wallet considered paid
+  // UNPAID = Only the advance received counts as paid (the wallet figure is
+  // the balance still due, not a payment)
   const paidAmount =
     bill.paymentStatus === "Paid"
       ? finalTotal
-      : Math.min(finalTotal, totalAvailablePayment);
+      : Math.min(finalTotal, advancePayment);
 
-  const balanceRemaining = Math.max(
-    0,
-    finalTotal - paidAmount
-  );
+  const balanceRemaining = Math.max(0, finalTotal - paidAmount);
 
-  const remainingWallet = Math.max(
-    0,
-    totalAvailablePayment - finalTotal
-  );
+  const remainingWallet = Math.max(0, advancePayment - finalTotal);
 
   // Validation
   const isValid =
@@ -220,9 +204,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
     bill.items.length > 0 &&
     bill.items.every(
       (item) =>
-        item.name?.trim() &&
-        Number(item.qty) >= 0 &&
-        Number(item.price) >= 0
+        item.name?.trim() && Number(item.qty) >= 0 && Number(item.price) >= 0,
     );
 
   const handleConfirm = () => {
@@ -238,12 +220,9 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
-
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4 md:px-7">
-
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
               <FileText size={22} />
@@ -269,10 +248,8 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
         {/* Content */}
         <div className="overflow-y-auto p-5 md:p-7">
-
           {/* Invoice details */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
@@ -290,7 +267,6 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
               <div className="flex items-center gap-3">
                 <User size={18} className="text-slate-400" />
                 <div>
@@ -306,9 +282,9 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
                 <div>
                   <p className="text-xs text-slate-500">Invoice Date</p>
                   <p className="text-sm font-semibold text-slate-800">
-                    {new Date(
-                      `${bill.date}T00:00:00`
-                    ).toLocaleDateString("en-GB")}
+                    {new Date(`${bill.date}T00:00:00`).toLocaleDateString(
+                      "en-GB",
+                    )}
                   </p>
                 </div>
               </div>
@@ -325,27 +301,17 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
               <div className="flex items-center gap-3">
                 {isPaid ? (
-                  <CheckCircle2
-                    size={18}
-                    className="text-emerald-600"
-                  />
+                  <CheckCircle2 size={18} className="text-emerald-600" />
                 ) : (
-                  <AlertCircle
-                    size={18}
-                    className="text-amber-600"
-                  />
+                  <AlertCircle size={18} className="text-amber-600" />
                 )}
 
                 <div>
-                  <p className="text-xs text-slate-500">
-                    Payment Status
-                  </p>
+                  <p className="text-xs text-slate-500">Payment Status</p>
 
                   <span
                     className={`text-sm font-bold ${
-                      isPaid
-                        ? "text-emerald-600"
-                        : "text-amber-600"
+                      isPaid ? "text-emerald-600" : "text-amber-600"
                     }`}
                   >
                     {bill.paymentStatus}
@@ -357,26 +323,16 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
           {/* Services */}
           <div className="mt-6">
-            <h3 className="mb-3 font-bold text-slate-900">
-              Service Details
-            </h3>
+            <h3 className="mb-3 font-bold text-slate-900">Service Details</h3>
 
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[440px] text-sm">
                 <thead className="bg-slate-50 text-slate-500">
                   <tr>
-                    <th className="px-4 py-3 text-left font-medium">
-                      Service
-                    </th>
-                    <th className="px-4 py-3 text-center font-medium">
-                      Qty
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Price
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Amount
-                    </th>
+                    <th className="px-4 py-3 text-left font-medium">Service</th>
+                    <th className="px-4 py-3 text-center font-medium">Qty</th>
+                    <th className="px-4 py-3 text-right font-medium">Price</th>
+                    <th className="px-4 py-3 text-right font-medium">Amount</th>
                   </tr>
                 </thead>
 
@@ -396,10 +352,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
                       </td>
 
                       <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                        ₹
-                        {formatAmount(
-                          Number(item.qty) * Number(item.price)
-                        )}
+                        ₹{formatAmount(Number(item.qty) * Number(item.price))}
                       </td>
                     </tr>
                   ))}
@@ -410,26 +363,18 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
           {/* Payment Summary */}
           <div className="mt-6 rounded-xl border border-slate-200 p-4 md:p-5">
-
-            <h3 className="mb-4 font-bold text-slate-900">
-              Payment Summary
-            </h3>
+            <h3 className="mb-4 font-bold text-slate-900">Payment Summary</h3>
 
             <div className="space-y-3">
-
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">
-                  Service Amount
-                </span>
+                <span className="text-slate-500">Service Amount</span>
                 <span className="font-semibold text-slate-800">
                   ₹{formatAmount(actualTotal)}
                 </span>
               </div>
 
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">
-                  Discount
-                </span>
+                <span className="text-slate-500">Discount</span>
                 <span className="font-semibold text-red-500">
                   - ₹{formatAmount(discount)}
                 </span>
@@ -457,9 +402,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
               </div>
 
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">
-                  Advance Entered
-                </span>
+                <span className="text-slate-500">Advance Entered</span>
 
                 <span className="font-semibold text-slate-800">
                   ₹{formatAmount(advancePayment)}
@@ -496,61 +439,44 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
               {/* Remaining wallet */}
               <div className="flex justify-between border-t border-slate-100 pt-3 text-sm">
-                <span className="text-slate-500">
-                  Remaining Wallet Balance
-                </span>
+                <span className="text-slate-500">Remaining Wallet Balance</span>
 
                 <span className="font-bold text-slate-800">
                   ₹{formatAmount(remainingWallet)}
                 </span>
               </div>
-
             </div>
           </div>
 
           {/* Confirmation message */}
           <div
             className={`mt-5 flex items-start gap-3 rounded-xl p-4 ${
-              isPaid
-                ? "bg-emerald-50"
-                : "bg-amber-50"
+              isPaid ? "bg-emerald-50" : "bg-amber-50"
             }`}
           >
             {isPaid ? (
-              <CheckCircle2
-                size={20}
-                className="shrink-0 text-emerald-600"
-              />
+              <CheckCircle2 size={20} className="shrink-0 text-emerald-600" />
             ) : (
-              <AlertCircle
-                size={20}
-                className="shrink-0 text-amber-600"
-              />
+              <AlertCircle size={20} className="shrink-0 text-amber-600" />
             )}
 
             <div>
               <p
                 className={`text-sm font-bold ${
-                  isPaid
-                    ? "text-emerald-800"
-                    : "text-amber-800"
+                  isPaid ? "text-emerald-800" : "text-amber-800"
                 }`}
               >
-                {isPaid
-                  ? "Full payment confirmed"
-                  : "Payment pending"}
+                {isPaid ? "Full payment confirmed" : "Payment pending"}
               </p>
 
               <p
                 className={`mt-1 text-xs ${
-                  isPaid
-                    ? "text-emerald-700"
-                    : "text-amber-700"
+                  isPaid ? "text-emerald-700" : "text-amber-700"
                 }`}
               >
                 {isPaid
                   ? "The complete invoice amount will be recorded as paid."
-                  : `₹${formatAmount(balanceRemaining)} remains outstanding after advance and wallet adjustment.`}
+                  : `₹${formatAmount(balanceRemaining)} remains outstanding after the advance payment.`}
               </p>
             </div>
           </div>
@@ -558,7 +484,6 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
 
         {/* Footer */}
         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:flex-row sm:justify-end md:px-7">
-
           <button
             onClick={onClose}
             className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"

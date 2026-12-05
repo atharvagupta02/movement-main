@@ -152,12 +152,26 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
   // bill.total is already after discount in CreateBill.jsx.
   const finalTotal = Math.max(0, Number(bill.total ?? actualTotal) || 0);
 
+  // Saved bills keep discount as an object ({ manual, ... }), older ones as a
+  // number. Use a plain number when there is one, otherwise work it out from
+  // the items and the final total so edits to the discount always show.
   const discount =
-    bill.discount !== undefined
-      ? Math.max(0, Number(bill.discount) || 0)
+    typeof bill.discount === "number"
+      ? Math.max(0, bill.discount)
       : Math.max(0, actualTotal - finalTotal);
 
-  const advancePayment = Math.max(0, Number(bill.advancePayment || 0));
+  // Money received so far: the advance plus any payments recorded later.
+  // (The wallet figure is the balance carried on the bill, not a payment.)
+  const receivedTotal = Math.max(0, Number(bill.advancePayment || 0));
+
+  const laterPayments = (
+    Array.isArray(bill.paymentHistory) ? bill.paymentHistory : []
+  ).filter((p) => Number(p?.amount) > 0);
+  const laterTotal = laterPayments.reduce(
+    (sum, p) => sum + Number(p.amount || 0),
+    0,
+  );
+  const advancePayment = Math.max(0, receivedTotal - laterTotal);
 
   const wallet = Math.max(0, Number(bill.amountInWallet || 0));
 
@@ -166,11 +180,15 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
       .trim()
       .toLowerCase() === "paid";
 
-  const totalPaid = isPaid
-    ? finalTotal
-    : Math.min(finalTotal, advancePayment + wallet);
+  const totalPaid = isPaid ? finalTotal : Math.min(finalTotal, receivedTotal);
 
   const dueAmount = isPaid ? 0 : Math.max(0, finalTotal - totalPaid);
+
+  const paymentStatusLabel = isPaid
+    ? "Paid"
+    : totalPaid > 0
+      ? "Partially Paid"
+      : "Unpaid";
 
   const date = bill.date
     ? new Date(bill.date).toLocaleDateString("en-GB")
@@ -281,7 +299,7 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
             <View style={styles.col}>
               <Text style={styles.row}>
                 <Text style={styles.label}>Payment Status: </Text>
-                {isPaid ? "Paid" : "Unpaid"}
+                {paymentStatusLabel}
               </Text>
             </View>
 
@@ -357,6 +375,21 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
               {formatCurrency(advancePayment)}
             </Text>
           </View>
+
+          {laterPayments.map((payment, index) => (
+            <View key={payment?._id || index} style={styles.paymentRow}>
+              <Text style={styles.paymentLabel}>
+                Payment received{" "}
+                {payment?.date
+                  ? new Date(payment.date).toLocaleDateString("en-GB")
+                  : ""}
+                {payment?.mode ? ` (${payment.mode})` : ""}
+              </Text>
+              <Text style={styles.paymentValue}>
+                {formatCurrency(payment.amount)}
+              </Text>
+            </View>
+          ))}
 
           <View style={[styles.paymentRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>Total Amount</Text>

@@ -876,6 +876,19 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
   // Display state: the database only stores Paid / Unpaid, so a bill that is
   // unpaid but has money received against it is shown as "Partially Paid".
+  // Amount recorded as received (the advance and any later payments).
+  const getRecordedAmount = (bill) =>
+    Math.min(Number(bill?.total || 0), Number(bill?.advancePayment || 0));
+
+  // Balance that can still be recorded. For an older bill marked Paid with
+  // only part of it recorded, this is the unrecorded difference.
+  const getRecordableBalance = (bill) => {
+    const total = Number(bill?.total || 0);
+    const recorded = getRecordedAmount(bill);
+    if (isBillPaid(bill) && !(recorded > 0)) return 0;
+    return Math.max(0, Math.round((total - recorded) * 100) / 100);
+  };
+
   const getPaymentLabel = (bill) => {
     if (isBillPaid(bill)) return "Paid";
     return getPaidAmount(bill) > 0 ? "Partially Paid" : "Unpaid";
@@ -883,7 +896,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
 
   const openPayment = (bill) => {
     setPayBill(bill);
-    setPayAmount(String(getBalance(bill)));
+    setPayAmount(String(getRecordableBalance(bill)));
     setPayDate(todayStr());
     setPayMode("Cash");
     setPayReference("");
@@ -902,7 +915,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
     if (!payBill || paySaving) return;
 
     const amount = Number(payAmount);
-    const outstanding = getBalance(payBill);
+    const outstanding = getRecordableBalance(payBill);
 
     if (!Number.isFinite(amount) || amount <= 0) {
       setPayError("Enter a valid payment amount.");
@@ -1153,6 +1166,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             const refundedAmount = getRefundedAmount(bill);
             const refundableAmount = getRefundableAmount(bill);
             const paymentLabel = getPaymentLabel(bill);
+            const recordable = getRecordableBalance(bill);
             const partial = paymentLabel === "Partially Paid";
             const history = Array.isArray(bill?.paymentHistory)
               ? bill.paymentHistory
@@ -1370,14 +1384,14 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                 )}
 
                 {/* Record the remaining payment */}
-                {userCanEdit && !paid && !refunded && balance > 0 && (
+                {userCanEdit && !refunded && recordable > 0 && (
                   <button
                     type="button"
                     onClick={() => openPayment(bill)}
                     className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-emerald-600 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
                   >
                     <MdCurrencyRupee size={17} />
-                    Record payment
+                    {paid ? "Record balance payment" : "Record payment"}
                   </button>
                 )}
 
@@ -1485,16 +1499,29 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                 <b>₹{money(payBill.total)}</b>
               </div>
               <div className="mt-1 flex justify-between">
-                <span className="text-slate-600">Received so far</span>
-                <b>₹{money(getPaidAmount(payBill))}</b>
+                <span className="text-slate-600">Recorded so far</span>
+                <b>₹{money(getRecordedAmount(payBill))}</b>
               </div>
               <div className="mt-1 flex justify-between border-t pt-2">
                 <span className="font-semibold text-slate-700">
-                  Outstanding balance
+                  {isBillPaid(payBill)
+                    ? "Balance not recorded"
+                    : "Outstanding balance"}
                 </span>
-                <b className="text-red-700">₹{money(getBalance(payBill))}</b>
+                <b className="text-red-700">
+                  ₹{money(getRecordableBalance(payBill))}
+                </b>
               </div>
             </div>
+
+            {isBillPaid(payBill) && (
+              <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                This bill is marked Paid, but only ₹
+                {money(getRecordedAmount(payBill))} of ₹{money(payBill.total)}{" "}
+                is recorded. Enter when and how the remaining amount was
+                received.
+              </p>
+            )}
 
             {payError && (
               <p
@@ -1517,7 +1544,7 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                   id="pay-amount"
                   type="number"
                   min="0.01"
-                  max={getBalance(payBill)}
+                  max={getRecordableBalance(payBill)}
                   step="0.01"
                   required
                   value={payAmount}
@@ -1595,9 +1622,11 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             />
 
             {Number(payAmount) > 0 &&
-              Number(payAmount) >= getBalance(payBill) - 0.005 && (
+              Number(payAmount) >= getRecordableBalance(payBill) - 0.005 && (
                 <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                  This clears the full balance, so the bill will be marked Paid.
+                  {isBillPaid(payBill)
+                    ? "This completes the payment record for this bill."
+                    : "This clears the full balance, so the bill will be marked Paid."}
                 </p>
               )}
 

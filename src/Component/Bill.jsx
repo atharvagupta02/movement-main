@@ -82,6 +82,19 @@ const received = (bill) =>
     ? bill.total || 0
     : Math.min(bill.advancePayment || 0, bill.total || 0);
 
+// Amount recorded as received (advance + later payments), whatever the status.
+const recordedAmount = (bill) =>
+  Math.min(Number(bill.advancePayment || 0), Number(bill.total || 0));
+
+// Balance that can still be recorded. An older bill marked Paid with only part
+// of it recorded can also record the missing balance.
+const recordableBalance = (bill) => {
+  const total = Number(bill.total || 0);
+  const recorded = recordedAmount(bill);
+  if (bill.paymentStatus === "Paid" && !(recorded > 0)) return 0;
+  return Math.max(0, Math.round((total - recorded) * 100) / 100);
+};
+
 const rupee = (n) => `₹${formatINR(n)}`;
 
 const compact = (n) => {
@@ -785,11 +798,9 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
 /* Record a later payment against a bill that still has a balance */
 const RecordPaymentModal = ({ bill, busy, serverError, onSave, onClose }) => {
   const total = Number(bill.total || 0);
-  const receivedSoFar = received(bill);
-  const outstanding = Math.max(
-    0,
-    Math.round((total - receivedSoFar) * 100) / 100,
-  );
+  const receivedSoFar = recordedAmount(bill);
+  const isPaidBill = bill.paymentStatus === "Paid";
+  const outstanding = recordableBalance(bill);
   const todayStr = () => new Date().toISOString().slice(0, 10);
 
   const [amount, setAmount] = useState(String(outstanding));
@@ -868,14 +879,24 @@ const RecordPaymentModal = ({ bill, busy, serverError, onSave, onClose }) => {
               <b>{rupee(total)}</b>
             </div>
             <div className="mt-1 flex justify-between">
-              <span className="text-slate-600">Received so far</span>
+              <span className="text-slate-600">Recorded so far</span>
               <b>{rupee(receivedSoFar)}</b>
             </div>
             <div className="mt-2 flex justify-between border-t pt-2">
-              <span className="font-semibold text-slate-700">Outstanding</span>
+              <span className="font-semibold text-slate-700">
+                {isPaidBill ? "Balance not recorded" : "Outstanding"}
+              </span>
               <b className="text-rose-600">{rupee(outstanding)}</b>
             </div>
           </div>
+
+          {isPaidBill && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              This bill is marked Paid, but only {rupee(receivedSoFar)} of{" "}
+              {rupee(total)} is recorded. Enter when and how the remaining
+              amount was received.
+            </p>
+          )}
 
           {shownError && (
             <p
@@ -952,7 +973,9 @@ const RecordPaymentModal = ({ bill, busy, serverError, onSave, onClose }) => {
 
           {clearsBalance && (
             <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-              This clears the full balance, so the bill will be marked Paid.
+              {isPaidBill
+                ? "This completes the payment record for this bill."
+                : "This clears the full balance, so the bill will be marked Paid."}
             </p>
           )}
         </div>
@@ -2064,7 +2087,7 @@ const Bill = () => {
                               <td className="px-4 py-3">
                                 <div className="flex items-center justify-end gap-1">
                                   {userCanEdit &&
-                                    out > 0 &&
+                                    recordableBalance(bill) > 0 &&
                                     !hasRefundRecorded && (
                                       <button
                                         type="button"
@@ -2073,7 +2096,11 @@ const Bill = () => {
                                           openPayment(bill);
                                         }}
                                         aria-label={`Record payment for bill ${bill.billNumber}`}
-                                        title="Record payment"
+                                        title={
+                                          bill.paymentStatus === "Paid"
+                                            ? "Record balance payment"
+                                            : "Record payment"
+                                        }
                                         className="rounded-lg p-2 text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                                       >
                                         <FiCreditCard size={16} />
