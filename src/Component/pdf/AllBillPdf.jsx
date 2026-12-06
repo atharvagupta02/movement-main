@@ -1,5 +1,6 @@
 import { Text, View, StyleSheet } from "@react-pdf/renderer";
 import PdfTemplate from "./PdfTemplate";
+import { getBillPayments } from "../../utils/billPayments";
 
 const styles = StyleSheet.create({
   table: {
@@ -58,27 +59,50 @@ const Cell = ({ style, children, header }) => (
 const AllBillPdf = ({ filteredBills }) => {
   return (
     <PdfTemplate
-        showHeader={true}
+      showHeader={true}
       showRightHeaderContent={false}
       showSignature={false}
       showFooter={true}
     >
       <View style={styles.table}>
-
         {/* ===== HEADER ===== */}
         <View style={[styles.row, styles.headerRow]}>
-          <Cell style={styles.billNo} header>Bill No</Cell>
-          <Cell style={styles.date} header>Date</Cell>
-          <Cell style={styles.customer} header>Customer</Cell>
-          <Cell style={styles.service} header>Service</Cell>
-          <Cell style={styles.status} header>Status</Cell>
-          <Cell style={styles.item} header>Item</Cell>
-          <Cell style={styles.qty} header>Qty</Cell>
-          <Cell style={styles.price} header>Price</Cell>
-          <Cell style={styles.subtotal} header>Subtotal</Cell>
-          <Cell style={styles.total} header>Total</Cell>
-          <Cell style={styles.advance} header>Advance</Cell>
-          <Cell style={styles.balance} header>Balance</Cell>
+          <Cell style={styles.billNo} header>
+            Bill No
+          </Cell>
+          <Cell style={styles.date} header>
+            Date
+          </Cell>
+          <Cell style={styles.customer} header>
+            Customer
+          </Cell>
+          <Cell style={styles.service} header>
+            Service
+          </Cell>
+          <Cell style={styles.status} header>
+            Status
+          </Cell>
+          <Cell style={styles.item} header>
+            Item
+          </Cell>
+          <Cell style={styles.qty} header>
+            Qty
+          </Cell>
+          <Cell style={styles.price} header>
+            Price
+          </Cell>
+          <Cell style={styles.subtotal} header>
+            Subtotal
+          </Cell>
+          <Cell style={styles.total} header>
+            Total
+          </Cell>
+          <Cell style={styles.advance} header>
+            Partial
+          </Cell>
+          <Cell style={styles.balance} header>
+            Balance
+          </Cell>
         </View>
 
         {/* ===== BODY ===== */}
@@ -115,9 +139,11 @@ const AllBillPdf = ({ filteredBills }) => {
               {index === 0 ? (
                 <>
                   <Cell style={styles.total}>Rs. {bill.total.toFixed(2)}</Cell>
-                  <Cell style={styles.advance}>Rs. {bill.advancePayment || 0}</Cell>
+                  <Cell style={styles.advance}>
+                    Rs. {bill.advancePayment || 0}
+                  </Cell>
                   <Cell style={styles.balance}>
-                    Rs. {(bill.total - (bill.advancePayment ?? 0)).toFixed(2)}
+                    Rs. {getBillPayments(bill).due.toFixed(2)}
                   </Cell>
                 </>
               ) : (
@@ -128,7 +154,7 @@ const AllBillPdf = ({ filteredBills }) => {
                 </>
               )}
             </View>
-          ))
+          )),
         )}
       </View>
     </PdfTemplate>

@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View, StyleSheet } from "@react-pdf/renderer";
 import PdfTemplate from "./PdfTemplate";
+import { getBillPayments } from "../../utils/billPayments";
 
 const styles = StyleSheet.create({
   pageContent: {
@@ -160,29 +161,17 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
       ? Math.max(0, bill.discount)
       : Math.max(0, actualTotal - finalTotal);
 
-  // Money received so far: the advance plus any payments recorded later.
+  // Money received: the first advance, payments recorded later, and for older
+  // bills marked Paid the balance that was received when they were paid.
   // (The wallet figure is the balance carried on the bill, not a payment.)
-  const receivedTotal = Math.max(0, Number(bill.advancePayment || 0));
-
-  const laterPayments = (
-    Array.isArray(bill.paymentHistory) ? bill.paymentHistory : []
-  ).filter((p) => Number(p?.amount) > 0);
-  const laterTotal = laterPayments.reduce(
-    (sum, p) => sum + Number(p.amount || 0),
-    0,
-  );
-  const advancePayment = Math.max(0, receivedTotal - laterTotal);
+  const summary = getBillPayments({ ...bill, total: finalTotal });
+  const advancePayment = summary.initialAdvance;
+  const laterPayments = summary.payments;
+  const isPaid = summary.isPaid;
+  const totalPaid = summary.received;
+  const dueAmount = summary.due;
 
   const wallet = Math.max(0, Number(bill.amountInWallet || 0));
-
-  const isPaid =
-    String(bill.paymentStatus || "")
-      .trim()
-      .toLowerCase() === "paid";
-
-  const totalPaid = isPaid ? finalTotal : Math.min(finalTotal, receivedTotal);
-
-  const dueAmount = isPaid ? 0 : Math.max(0, finalTotal - totalPaid);
 
   const paymentStatusLabel = isPaid
     ? "Paid"
@@ -370,7 +359,7 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
           </View>
 
           <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>Advance Payment</Text>
+            <Text style={styles.paymentLabel}>Partial Payment</Text>
             <Text style={styles.paymentValue}>
               {formatCurrency(advancePayment)}
             </Text>
@@ -379,7 +368,9 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
           {laterPayments.map((payment, index) => (
             <View key={payment?._id || index} style={styles.paymentRow}>
               <Text style={styles.paymentLabel}>
-                Payment received{" "}
+                {payment.derived
+                  ? "Balance payment received"
+                  : "Payment received"}{" "}
                 {payment?.date
                   ? new Date(payment.date).toLocaleDateString("en-GB")
                   : ""}

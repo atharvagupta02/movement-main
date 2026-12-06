@@ -506,8 +506,6 @@
 
 // export default Total;
 
-
-
 import { useEffect, useState } from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import TotalReportPdf from "../Component/pdf/TotalReportPdf.jsx";
@@ -576,7 +574,8 @@ const pct = (part, whole) => {
   return Math.min(100, Math.max(0, (Number(part) / w) * 100));
 };
 
-const money = (n) => `${Number(n) < 0 ? "−" : ""}₹${formatINR(Math.abs(Number(n) || 0))}`;
+const money = (n) =>
+  `${Number(n) < 0 ? "−" : ""}₹${formatINR(Math.abs(Number(n) || 0))}`;
 
 const compact = (n) =>
   new Intl.NumberFormat("en-IN", {
@@ -673,7 +672,12 @@ const Donut = ({ segments, centerTop, centerBottom }) => {
   let acc = 0;
   return (
     <div className="relative mx-auto h-44 w-44 shrink-0">
-      <svg viewBox="0 0 42 42" className="h-full w-full -rotate-90" role="img" aria-label="Spending split by category">
+      <svg
+        viewBox="0 0 42 42"
+        className="h-full w-full -rotate-90"
+        role="img"
+        aria-label="Spending split by category"
+      >
         <circle
           cx="21"
           cy="21"
@@ -821,9 +825,7 @@ const Total = () => {
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Financial summary
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Showing {periodLabel()}
-          </p>
+          <p className="mt-1 text-sm text-slate-500">Showing {periodLabel()}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -866,7 +868,9 @@ const Total = () => {
 
       {/* ================= FILTER BAR ================= */}
       <div className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:flex-row sm:items-center">
-        <p className="px-1 text-sm font-medium text-slate-600 sm:mr-2">Period</p>
+        <p className="px-1 text-sm font-medium text-slate-600 sm:mr-2">
+          Period
+        </p>
         <select
           aria-label="Filter by month"
           value={selectedMonth}
@@ -1018,7 +1022,10 @@ const Total = () => {
                         {OUT[key].label}
                       </span>
                       <span className="text-xs tabular-nums text-blue-200/70">
-                        {Math.round(pct(data.outgoing[key], data.totalOutgoing))}%
+                        {Math.round(
+                          pct(data.outgoing[key], data.totalOutgoing),
+                        )}
+                        %
                       </span>
                     </li>
                   ))}
@@ -1069,7 +1076,9 @@ const Total = () => {
             >
               <div className="px-6 py-5">
                 <div className="mb-1 flex items-baseline justify-between text-sm">
-                  <span className="text-slate-600">Total billed (work done)</span>
+                  <span className="text-slate-600">
+                    Total billed (work done)
+                  </span>
                   <span className="text-lg font-semibold tabular-nums text-slate-900">
                     {money(data.income.billed)}
                   </span>
@@ -1146,7 +1155,10 @@ const Total = () => {
                         <span className="font-semibold tabular-nums text-slate-900">
                           {money(data.outgoing[key])}
                           <span className="ml-2 text-xs font-normal text-slate-500">
-                            {Math.round(pct(data.outgoing[key], data.totalOutgoing))}%
+                            {Math.round(
+                              pct(data.outgoing[key], data.totalOutgoing),
+                            )}
+                            %
                           </span>
                         </span>
                       </div>
@@ -1163,7 +1175,9 @@ const Total = () => {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                  <span className="font-semibold text-slate-900">Total spent</span>
+                  <span className="font-semibold text-slate-900">
+                    Total spent
+                  </span>
                   <span className="text-lg font-semibold tabular-nums text-rose-600">
                     {money(data.totalOutgoing)}
                   </span>
@@ -1245,7 +1259,9 @@ const Total = () => {
                         </p>
                         <p
                           className={`mt-0.5 text-[11px] font-semibold tabular-nums ${
-                            (t.net || 0) >= 0 ? "text-emerald-600" : "text-rose-600"
+                            (t.net || 0) >= 0
+                              ? "text-emerald-600"
+                              : "text-rose-600"
                           }`}
                         >
                           {compactSigned(t.net || 0)}
@@ -1273,8 +1289,8 @@ const Total = () => {
             <ul className="space-y-2 border-t border-slate-100 px-6 py-5 text-sm text-slate-600">
               <li>
                 <span className="font-medium text-slate-900">Received</span> is
-                the full amount of paid bills plus any advance taken on unpaid
-                bills.
+                the full amount of paid bills plus any partial payment taken on
+                unpaid bills.
               </li>
               <li>
                 <span className="font-medium text-slate-900">Pending</span> is
@@ -1285,7 +1301,9 @@ const Total = () => {
                 is staff salary plus rent, inventory and other expenses.
               </li>
               <li>
-                <span className="font-medium text-slate-900">Profit or loss</span>{" "}
+                <span className="font-medium text-slate-900">
+                  Profit or loss
+                </span>{" "}
                 is money received minus money spent.
               </li>
             </ul>
@@ -1297,4 +1315,3 @@ const Total = () => {
 };
 
 export default Total;
-

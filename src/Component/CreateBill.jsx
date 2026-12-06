@@ -843,6 +843,9 @@ const CreateBill = () => {
     paidAmount: effectivePaidAmount,
     balanceRemaining,
     remainingWallet,
+    // Keep the saved payment details when an existing bill is being edited
+    paidDate: editBill?.paidDate,
+    paymentHistory: editBill?.paymentHistory,
   };
 
   // WhatsApp sharing
@@ -917,12 +920,12 @@ Thank you for choosing Movement Rehab.
     }
 
     if (actualAdvance < 0) {
-      alert("Advance payment cannot be negative.");
+      alert("Partial payment cannot be negative.");
       return;
     }
 
     if (actualAdvance > finalTotal) {
-      alert("Advance payment exceeds the available bill amount.");
+      alert("Partial payment exceeds the available bill amount.");
       return;
     }
 
@@ -1350,7 +1353,7 @@ Thank you for choosing Movement Rehab.
                 <div>
                   <h3 className="font-bold text-slate-900">Payment Details</h3>
                   <p className="text-xs text-slate-500">
-                    Configure payment and advance information
+                    Configure payment and partial payment information
                   </p>
                 </div>
               </div>
@@ -1427,7 +1430,7 @@ Thank you for choosing Movement Rehab.
 
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-600">
-                    Advance Paid (₹)
+                    Partial Payment (₹)
                   </label>
 
                   <input
@@ -1436,7 +1439,7 @@ Thank you for choosing Movement Rehab.
                     value={advancePayment}
                     onChange={(e) => setAdvancePayment(e.target.value)}
                     className={inputClass}
-                    placeholder="Enter advance"
+                    placeholder="Enter partial payment"
                   />
                 </div>
 
@@ -1557,7 +1560,7 @@ Thank you for choosing Movement Rehab.
                   <p className="mt-1 text-xs text-emerald-700">
                     {paymentStatus === "Paid"
                       ? "Full invoice amount considered paid"
-                      : "Advance payment received"}
+                      : "Partial payment received"}
                   </p>
                 </div>
 

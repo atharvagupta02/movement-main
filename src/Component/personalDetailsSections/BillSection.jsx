@@ -694,6 +694,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import BillPdf from "../pdf/BillPdf";
+import { getBillPayments } from "../../utils/billPayments";
 import {
   MdEdit,
   MdClose,
@@ -1167,10 +1168,8 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
             const refundableAmount = getRefundableAmount(bill);
             const paymentLabel = getPaymentLabel(bill);
             const recordable = getRecordableBalance(bill);
+            const paySummary = getBillPayments(bill);
             const partial = paymentLabel === "Partially Paid";
-            const history = Array.isArray(bill?.paymentHistory)
-              ? bill.paymentHistory
-              : [];
 
             return (
               <div
@@ -1323,9 +1322,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                   </div>
 
                   <div className="flex justify-between text-sm text-gray-600">
-                    <span>Advance Paid</span>
+                    <span>Partial Payment</span>
                     <b className="text-gray-900">
-                      ₹{money(bill?.advancePayment)}
+                      ₹{money(paySummary.initialAdvance)}
                     </b>
                   </div>
 
@@ -1358,13 +1357,13 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                 </div>
 
                 {/* Later payments received on this bill */}
-                {history.length > 0 && (
+                {paySummary.payments.length > 0 && (
                   <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                     <p className="mb-1 text-sm font-semibold text-gray-800">
                       Payments received later
                     </p>
                     <ul className="space-y-1">
-                      {history.map((h, i) => (
+                      {paySummary.payments.map((h, i) => (
                         <li
                           key={h?._id || i}
                           className="flex items-center justify-between text-xs text-gray-700"
@@ -1373,6 +1372,9 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                             {h?.date
                               ? new Date(h.date).toLocaleDateString("en-GB")
                               : "-"}
+                            {h?.derived
+                              ? " · Balance received (marked Paid)"
+                              : ""}
                             {h?.mode ? ` · ${h.mode}` : ""}
                             {h?.reference ? ` · ${h.reference}` : ""}
                           </span>

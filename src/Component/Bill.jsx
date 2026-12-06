@@ -521,9 +521,9 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
         return setError(`Item ${n}: enter a price of 0 or more.`);
     }
 
-    if (advance < 0) return setError("Advance payment cannot be negative.");
+    if (advance < 0) return setError("Partial payment cannot be negative.");
     if (form.paymentStatus !== "Paid" && advance > total)
-      return setError("Advance payment cannot be more than the bill total.");
+      return setError("Partial payment cannot be more than the bill total.");
 
     setError("");
     onSave({
@@ -627,7 +627,7 @@ const EditBillModal = ({ bill, busy, serverError, onSave, onClose }) => {
               </select>
             </div>
             <div>
-              <FilterLabel htmlFor="e-advance">Advance payment (₹)</FilterLabel>
+              <FilterLabel htmlFor="e-advance">Partial payment (₹)</FilterLabel>
               <input
                 id="e-advance"
                 inputMode="decimal"

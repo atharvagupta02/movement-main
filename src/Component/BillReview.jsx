@@ -402,7 +402,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
               </div>
 
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Advance Entered</span>
+                <span className="text-slate-500">Partial Payment Entered</span>
 
                 <span className="font-semibold text-slate-800">
                   ₹{formatAmount(advancePayment)}
@@ -422,7 +422,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
                 <p className="mt-1 text-xs text-emerald-700">
                   {isPaid
                     ? "Full bill amount considered paid"
-                    : "Advance payment + wallet adjustment"}
+                    : "Partial payment received"}
                 </p>
               </div>
 
@@ -476,7 +476,7 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
               >
                 {isPaid
                   ? "The complete invoice amount will be recorded as paid."
-                  : `₹${formatAmount(balanceRemaining)} remains outstanding after the advance payment.`}
+                  : `₹${formatAmount(balanceRemaining)} remains outstanding after the partial payment.`}
               </p>
             </div>
           </div>
