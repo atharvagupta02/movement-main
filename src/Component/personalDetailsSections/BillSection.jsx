@@ -1321,19 +1321,20 @@ const BillSection = ({ fetchData, billing, patientDetail, attendance }) => {
                     <b className="text-gray-900">₹{money(bill?.total)}</b>
                   </div>
 
-                  <div className="flex justify-between text-sm text-gray-600">
-                    <span>Partial Payment</span>
-                    <b className="text-gray-900">
-                      ₹{money(paySummary.initialAdvance)}
-                    </b>
-                  </div>
-
-                  <div className="flex justify-between text-sm text-gray-600">
-                    <span>Wallet Adjustment</span>
-                    <b className="text-gray-900">
-                      ₹{money(bill?.amountInWallet)}
-                    </b>
-                  </div>
+                  {paySummary.initialAdvance > 0 && (
+                    <div className="flex justify-between gap-3 text-sm text-gray-600">
+                      <span>
+                        Payment received
+                        {bill?.paidDate || bill?.date
+                          ? ` ${new Date(bill.paidDate || bill.date).toLocaleDateString("en-GB")}`
+                          : ""}
+                        {bill?.paymentMode ? ` (${bill.paymentMode})` : ""}
+                      </span>
+                      <b className="shrink-0 text-gray-900">
+                        ₹{money(paySummary.initialAdvance)}
+                      </b>
+                    </div>
+                  )}
 
                   <div className="flex justify-between border-t pt-3">
                     <span className="font-medium text-gray-700">

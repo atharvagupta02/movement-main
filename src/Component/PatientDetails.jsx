@@ -757,49 +757,6 @@ const PatientDetails = () => {
   return (
     <div className="p-4 space-y-6">
       {/* ================================== */}
-      {/* TERMS & CONDITIONS */}
-      {/* ================================== */}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800">
-            Terms & Conditions
-          </h2>
-
-          <p className="text-sm text-gray-500">
-            Download or print the Movement Rehab patient terms.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={saveDoctorSuggestion}
-            disabled={!suggestionText.trim() || savingSuggestion}
-            className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {savingSuggestion ? "Saving..." : "Save Suggestion"}
-          </button>
-
-          <button
-            type="button"
-            onClick={downloadTermsPDF}
-            className="rounded-lg bg-[#003A80] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-900"
-          >
-            ↓ Download Terms PDF
-          </button>
-
-          <button
-            type="button"
-            onClick={printTermsPDF}
-            className="rounded-lg border border-[#003A80] px-4 py-2.5 text-sm font-medium text-[#003A80] transition hover:bg-blue-50"
-          >
-            Print Terms PDF
-          </button>
-        </div>
-      </div>
-
-      {/* ================================== */}
       {/* DOCTOR'S SUGGESTION */}
       {/* ================================== */}
 
@@ -889,6 +846,15 @@ Please bring all previous reports during the next visit.`}
 
         {/* ACTION BUTTONS */}
         <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={saveDoctorSuggestion}
+            disabled={!suggestionText.trim() || savingSuggestion}
+            className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {savingSuggestion ? "Saving..." : "Save Suggestion"}
+          </button>
+
           <button
             type="button"
             onClick={downloadSuggestionPDF}
@@ -1026,6 +992,40 @@ Please bring all previous reports during the next visit.`}
         patientDetail={patientDetail}
         attendance={attendance}
       />
+
+      {/* ================================== */}
+      {/* TERMS & CONDITIONS */}
+      {/* ================================== */}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-800">
+            Terms & Conditions
+          </h2>
+
+          <p className="text-sm text-gray-500">
+            Download or print the Movement Rehab patient terms.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={downloadTermsPDF}
+            className="rounded-lg bg-[#003A80] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-900"
+          >
+            ↓ Download Terms PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={printTermsPDF}
+            className="rounded-lg border border-[#003A80] px-4 py-2.5 text-sm font-medium text-[#003A80] transition hover:bg-blue-50"
+          >
+            Print Terms PDF
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

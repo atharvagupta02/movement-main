@@ -3860,11 +3860,11 @@ const AllEnquiry = () => {
 
                         const noteMatch = key.match(/^followUpNote(\d+)$/);
 
-                        if (dateMatch) {
+                        if (dateMatch && sel[key]) {
                           followUpNumbers.add(Number(dateMatch[1]));
                         }
 
-                        if (noteMatch) {
+                        if (noteMatch && String(sel[key] || "").trim()) {
                           followUpNumbers.add(Number(noteMatch[1]));
                         }
                       });
@@ -3874,20 +3874,24 @@ const AllEnquiry = () => {
 
                         const noteMatch = key.match(/^followUpNote(\d+)$/);
 
-                        if (dateMatch) {
+                        if (dateMatch && editData[key]) {
                           followUpNumbers.add(Number(dateMatch[1]));
                         }
 
-                        if (noteMatch) {
+                        if (noteMatch && String(editData[key] || "").trim()) {
                           followUpNumbers.add(Number(noteMatch[1]));
                         }
                       });
+
+                      (editData.visibleFollowUpNumbers || []).forEach(
+                        (number) => followUpNumbers.add(Number(number)),
+                      );
 
                       let numbers = Array.from(followUpNumbers).sort(
                         (a, b) => a - b,
                       );
 
-                      // Show one empty follow-up to editors when none exists yet.
+                      // Show only the first follow-up by default.
                       if (canEditRec && numbers.length === 0) {
                         numbers = [1];
                       }
@@ -3999,24 +4003,28 @@ const AllEnquiry = () => {
                       type="button"
                       onClick={() => {
                         setEditData((prev) => {
-                          const existingNumbers = Object.keys(prev)
+                          const existingNumbers = [
+                            ...Object.keys(sel || {}),
+                            ...Object.keys(prev),
+                          ]
                             .map((key) => {
                               const match = key.match(
                                 /^followUp(?:Note)?(\d+)$/,
                               );
-
                               return match ? Number(match[1]) : null;
                             })
                             .filter((number) => number !== null);
 
-                          const nextNumber = existingNumbers.length
-                            ? Math.max(...existingNumbers) + 1
-                            : 1;
-
+                          const nextNumber =
+                            Math.max(1, ...existingNumbers) + 1;
                           return {
                             ...prev,
                             [`followUp${nextNumber}`]: "",
                             [`followUpNote${nextNumber}`]: "",
+                            visibleFollowUpNumbers: [
+                              ...(prev.visibleFollowUpNumbers || []),
+                              nextNumber,
+                            ],
                           };
                         });
                       }}

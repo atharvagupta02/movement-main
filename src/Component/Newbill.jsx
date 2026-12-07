@@ -829,7 +829,7 @@ const Billing = () => {
             : new Date()
           : null,
       advancePayment: c.balance > 0 ? c.paidNow : c.total,
-      amountInWallet: c.balance,
+      amountInWallet: 0,
       items: c.lines.map((l) => ({
         name: l.name,
         qty: Number(l.qty),
@@ -871,7 +871,7 @@ const Billing = () => {
       let billNumber = "";
       if (USE_DEMO_BILL_SAVE) {
         await new Promise((r) => setTimeout(r, 600));
-        billNumber = "MOV-2025-0414";
+        billNumber = `MOV-${new Date().getFullYear()}-0414`;
       } else {
         const token =
           localStorage.getItem("webapptoken") ||

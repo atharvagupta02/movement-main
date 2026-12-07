@@ -155,7 +155,6 @@ import {
   User,
   Calendar,
   CreditCard,
-  Wallet,
   CheckCircle2,
   AlertCircle,
   IndianRupee,
@@ -178,7 +177,6 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
   const finalTotal = Math.max(0, Number(bill.total ?? actualTotal - discount));
 
   const advancePayment = Number(bill.advancePayment || 0);
-  const amountInWallet = Number(bill.amountInWallet || 0);
 
   // PAID = Full bill amount paid
   // UNPAID = Only the advance received counts as paid (the wallet figure is
@@ -373,12 +371,14 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
                 </span>
               </div>
 
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Discount</span>
-                <span className="font-semibold text-red-500">
-                  - ₹{formatAmount(discount)}
-                </span>
-              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">Discount</span>
+                  <span className="font-semibold text-red-500">
+                    - ₹{formatAmount(discount)}
+                  </span>
+                </div>
+              )}
 
               <div className="flex justify-between border-t border-dashed border-slate-200 pt-3">
                 <span className="font-bold text-slate-800">
@@ -390,24 +390,14 @@ const BillReview = ({ bill, onClose, onConfirm }) => {
                 </span>
               </div>
 
-              <div className="flex justify-between text-sm">
-                <span className="flex items-center gap-2 text-slate-500">
-                  <Wallet size={16} />
-                  Wallet Adjustment
-                </span>
-
-                <span className="font-semibold text-slate-800">
-                  ₹{formatAmount(amountInWallet)}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Partial Payment Entered</span>
-
-                <span className="font-semibold text-slate-800">
-                  ₹{formatAmount(advancePayment)}
-                </span>
-              </div>
+              {advancePayment > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">Payment received</span>
+                  <span className="font-semibold text-slate-800">
+                    ₹{formatAmount(advancePayment)}
+                  </span>
+                </div>
+              )}
 
               {/* Paid Amount */}
               <div className="rounded-xl bg-emerald-50 p-4">

@@ -615,7 +615,7 @@ const CreateBill = () => {
 
   const latestBill = sortedBills[sortedBills.length - 1];
 
-  const amountInWallet = Math.max(0, Number(latestBill?.amountInWallet || 0));
+  const amountInWallet = 0;
 
   const alreadyBilledSessions = previousBill.reduce(
     (sum, bill) =>
@@ -761,8 +761,8 @@ const CreateBill = () => {
   // Anything received above the bill amount
   const remainingWallet = Math.max(0, actualAdvance - finalTotal);
 
-  // Saved on the bill and shown as "Wallet Adjustment": the balance still due
-  const walletAdjustment = balanceRemaining;
+  // Wallet adjustment is not used for an unpaid bill balance.
+  const walletAdjustment = 0;
 
   // Fetch bill number
   const fetchBillData = async () => {
@@ -793,23 +793,22 @@ const CreateBill = () => {
         const bResult = await bRes.json().catch(() => ({}));
         if (bResult.success && bResult.data?.length > 0) {
           let maxSeq = 0;
-          let year = "2025";
+          const year = String(new Date().getFullYear());
           for (const item of bResult.data) {
             const m = String(item.billNumber || "").match(
               /^(?:MOV|INV)-(\d{4})-(\d+)$/i,
             );
             if (m) {
               const seq = parseInt(m[2], 10);
-              if (seq > maxSeq) {
+              if (m[1] === year && seq > maxSeq) {
                 maxSeq = seq;
-                year = m[1];
               }
             }
           }
           const nextNum = maxSeq + 1;
           setBillNumber(`MOV-${year}-${String(nextNum).padStart(3, "0")}`);
         } else {
-          setBillNumber(`MOV-2025-001`);
+          setBillNumber(`MOV-${new Date().getFullYear()}-001`);
         }
       }
     } catch (error) {
@@ -1523,19 +1522,14 @@ Thank you for choosing Movement Rehab.
                   </span>
                 </div>
 
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Discount</span>
-                  <span className="font-semibold text-red-500">
-                    - ₹{formatAmount(discountAmount)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Wallet Adjustment</span>
-                  <span className="font-semibold text-slate-800">
-                    ₹{formatAmount(walletAdjustment)}
-                  </span>
-                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Discount</span>
+                    <span className="font-semibold text-red-500">
+                      - ₹{formatAmount(discountAmount)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="border-t border-dashed border-slate-200 pt-4">
                   <div className="flex justify-between items-center">

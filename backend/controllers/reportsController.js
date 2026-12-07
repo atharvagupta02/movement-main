@@ -18,41 +18,24 @@ import {
 const itemDate = (item, doc) => item?.date || doc?.createdAt;
 
 export const generateNextBillNumber = async () => {
+  const currentYear = String(new Date().getFullYear());
   const bills = await billModel
     .find({ billNumber: { $exists: true, $ne: "" } })
     .select("billNumber")
-    .sort({ _id: -1 })
-    .limit(500)
     .lean();
 
   let maxSeq = 0;
-  let billYear = "2025";
+  for (const bill of bills) {
+    const match = String(bill.billNumber || "")
+      .trim()
+      .match(/^(?:MOV|INV)-(\\d{4})-(\\d+)$/i);
 
-  for (const b of bills) {
-    const numStr = String(b.billNumber || "").trim();
-    const m = numStr.match(/^(?:MOV|INV)-(\d{4})-(\d+)$/i);
-    if (m) {
-      const seq = parseInt(m[2], 10);
-      if (seq > maxSeq) {
-        maxSeq = seq;
-        billYear = m[1];
-      }
-    } else {
-      const m2 = numStr.match(/(\d+)$/);
-      if (m2) {
-        const seq = parseInt(m2[1], 10);
-        if (seq > maxSeq) maxSeq = seq;
-      }
+    if (match && match[1] === currentYear) {
+      maxSeq = Math.max(maxSeq, parseInt(match[2], 10) || 0);
     }
   }
 
-  if (maxSeq === 0) {
-    const total = await billModel.countDocuments();
-    maxSeq = total;
-  }
-
-  const nextSeq = maxSeq + 1;
-  return `MOV-${billYear}-${String(nextSeq).padStart(3, "0")}`;
+  return `MOV-${currentYear}-${String(maxSeq + 1).padStart(3, "0")}`;
 };
 
 const getNextBillNumberHandler = async (req, res) => {
@@ -101,9 +84,7 @@ const createBill = async (req, res) => {
     const advancePayment = Number(
       rawData.advancePayment ?? rawData.paidNow ?? 0,
     );
-    const amountInWallet = Number(
-      rawData.amountInWallet ?? rawData.balance ?? 0,
-    );
+    const amountInWallet = 0;
     const sessionsBilled = Number(
       rawData.sessionsBilled ?? rawData.sessions ?? items[0]?.qty ?? 0,
     );
@@ -1102,8 +1083,8 @@ const recordBillPayment = async (req, res) => {
 
     const set = {
       advancePayment: receivedAfter,
-      // Bills created from the new bill screen keep the due balance here.
-      amountInWallet: fullyPaid ? 0 : balanceAfter,
+      // Outstanding balance remains a due amount, never a wallet adjustment.
+      amountInWallet: 0,
     };
     if (fullyPaid) {
       set.paymentStatus = "Paid";

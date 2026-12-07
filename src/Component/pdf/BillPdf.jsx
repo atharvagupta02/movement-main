@@ -346,24 +346,31 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
             </Text>
           </View>
 
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>Discount</Text>
-            <Text style={styles.paymentValue}>
-              - {formatCurrency(discount)}
-            </Text>
-          </View>
+          {discount > 0 && (
+            <View style={styles.paymentRow}>
+              <Text style={styles.paymentLabel}>Discount</Text>
+              <Text style={styles.paymentValue}>
+                - {formatCurrency(discount)}
+              </Text>
+            </View>
+          )}
 
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>Wallet Adjustment</Text>
-            <Text style={styles.paymentValue}>{formatCurrency(wallet)}</Text>
-          </View>
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>Partial Payment</Text>
-            <Text style={styles.paymentValue}>
-              {formatCurrency(advancePayment)}
-            </Text>
-          </View>
+          {advancePayment > 0 && (
+            <View style={styles.paymentRow}>
+              <Text style={styles.paymentLabel}>
+                Payment received{" "}
+                {bill?.paidDate || bill?.date
+                  ? new Date(bill.paidDate || bill.date).toLocaleDateString(
+                      "en-GB",
+                    )
+                  : ""}
+                {bill?.paymentMode ? ` (${bill.paymentMode})` : ""}
+              </Text>
+              <Text style={styles.paymentValue}>
+                {formatCurrency(advancePayment)}
+              </Text>
+            </View>
+          )}
 
           {laterPayments.map((payment, index) => (
             <View key={payment?._id || index} style={styles.paymentRow}>
@@ -397,12 +404,6 @@ const BillPdf = ({ bill = {}, patient = {} }) => {
             <Text style={styles.paymentValue}>{formatCurrency(dueAmount)}</Text>
           </View>
         </View>
-
-        {wallet > 0 && (
-          <Text style={styles.walletNote}>
-            * Wallet adjustment: {formatCurrency(wallet)}
-          </Text>
-        )}
       </View>
     </PdfTemplate>
   );
