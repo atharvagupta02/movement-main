@@ -28,7 +28,7 @@ export const generateNextBillNumber = async () => {
   for (const bill of bills) {
     const match = String(bill.billNumber || "")
       .trim()
-      .match(/^(?:MOV|INV)-(\\d{4})-(\\d+)$/i);
+      .match(/^(?:MOV|INV)-(\d{4})-(\d+)$/i);
 
     if (match && match[1] === currentYear) {
       maxSeq = Math.max(maxSeq, parseInt(match[2], 10) || 0);
