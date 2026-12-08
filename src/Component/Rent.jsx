@@ -1,7 +1,3 @@
-
-
-
-
 // import { Fragment, useState, useEffect, useCallback } from "react";
 // import { PDFDownloadLink } from "@react-pdf/renderer";
 // import RentReportPdf from "../Component/pdf/RentReportPdf.jsx";
@@ -1114,12 +1110,6 @@
 
 // export default Rent;
 
-
-
-
-
-
-
 import { Fragment, useState, useEffect, useCallback } from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import RentReportPdf from "../Component/pdf/RentReportPdf.jsx";
@@ -1172,12 +1162,7 @@ const STATUS = {
 
 const STATUS_KEYS = ["Paid", "Unpaid", "Pending"];
 
-const PAYMENT_MODES = [
-  "UPI",
-  "Cash",
-  "Cheque",
-  "Bank transfer",
-];
+const PAYMENT_MODES = ["UPI", "Cash", "Cheque", "Bank transfer"];
 
 // Today as YYYY-MM-DD in the local time zone (for date inputs).
 const todayStr = () =>
@@ -1403,7 +1388,9 @@ const Rent = () => {
       const result = await response.json();
       setToast({
         type: response.ok ? "success" : "error",
-        text: result.message || (response.ok ? "Rent saved." : "Could not save rent."),
+        text:
+          result.message ||
+          (response.ok ? "Rent saved." : "Could not save rent."),
       });
       fetchRentData();
       setPropertyName("");
@@ -1416,7 +1403,10 @@ const Rent = () => {
       setPaymentDate("");
     } catch (error) {
       console.error("Error:", error);
-      setToast({ type: "error", text: "Could not save rent. Please try again." });
+      setToast({
+        type: "error",
+        text: "Could not save rent. Please try again.",
+      });
     }
   };
 
@@ -1572,9 +1562,15 @@ const Rent = () => {
           }`}
         >
           {toast.type === "success" ? (
-            <MdCheckCircle size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+            <MdCheckCircle
+              size={18}
+              className="mt-0.5 shrink-0 text-emerald-600"
+            />
           ) : (
-            <MdErrorOutline size={18} className="mt-0.5 shrink-0 text-rose-600" />
+            <MdErrorOutline
+              size={18}
+              className="mt-0.5 shrink-0 text-rose-600"
+            />
           )}
           <p className="flex-1">{toast.text}</p>
           <button
@@ -1626,7 +1622,7 @@ const Rent = () => {
         <div
           role="group"
           aria-label="Filter by status"
-          className="flex w-full overflow-x-auto rounded-lg bg-slate-100 p-1 lg:w-auto"
+          className="flex w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 lg:w-auto"
         >
           {[
             { value: "", label: "All", count: rentData.length },
@@ -1643,7 +1639,7 @@ const Rent = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedStatus(opt.value)}
-                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20 lg:flex-none ${
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20 sm:gap-2 sm:px-3 sm:text-sm lg:flex-none ${
                   active
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-800"
@@ -1733,7 +1729,9 @@ const Rent = () => {
               {STATUS_KEYS.map((key) => (
                 <div key={key}>
                   <dt className="flex items-center gap-2 text-sm text-blue-100/80">
-                    <span className={`h-2 w-2 rounded-full ${STATUS[key].dot}`} />
+                    <span
+                      className={`h-2 w-2 rounded-full ${STATUS[key].dot}`}
+                    />
                     {key}
                   </dt>
                   <dd className="mt-1 text-xl font-semibold tabular-nums">
@@ -1753,23 +1751,37 @@ const Rent = () => {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* ================= LEFT: RECORDS + MONTH SUMMARY ================= */}
-        <div className={`space-y-6 ${userCanFeed ? "xl:col-span-2" : "xl:col-span-3 col-span-full"}`}>
+        <div
+          className={`space-y-6 ${userCanFeed ? "xl:col-span-2" : "xl:col-span-3 col-span-full"}`}
+        >
           <Panel
             title="Rent records"
             description="Select the pencil to update a payment's status, mode and date."
           >
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+            <div className="w-full min-w-0">
+              <table className="w-full table-fixed text-[11px] sm:text-sm">
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                   <tr>
-                    <th className="px-6 py-3">Property</th>
-                    <th className="px-6 py-3">Month</th>
-                    <th className="px-6 py-3">Due date</th>
-                    <th className="px-6 py-3">Status</th>
-                    <th className="px-6 py-3">Payment</th>
-                    <th className="px-6 py-3 text-right">Amount</th>
+                    <th className="break-words px-1.5 py-3 text-[10px] sm:px-3 sm:text-xs">
+                      Property
+                    </th>
+                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
+                      Month
+                    </th>
+                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
+                      Due date
+                    </th>
+                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
+                      Status
+                    </th>
+                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
+                      Payment
+                    </th>
+                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-3 sm:text-xs">
+                      Amount
+                    </th>
                     {userCanEdit && (
-                      <th className="w-14 px-6 py-3">
+                      <th className="w-8 px-1 py-3 sm:w-12 sm:px-2">
                         <span className="sr-only">Actions</span>
                       </th>
                     )}
@@ -1779,7 +1791,10 @@ const Rent = () => {
                   {loading ? (
                     <SkeletonRows rows={4} cols={userCanEdit ? 7 : 6} />
                   ) : error ? (
-                    <TableMessage colSpan={userCanEdit ? 7 : 6} tone="text-rose-600">
+                    <TableMessage
+                      colSpan={userCanEdit ? 7 : 6}
+                      tone="text-rose-600"
+                    >
                       {error}
                     </TableMessage>
                   ) : displayedData.length === 0 ? (
@@ -1811,44 +1826,44 @@ const Rent = () => {
                               isEditing ? "bg-slate-50/70" : ""
                             }`}
                           >
-                            <td className="px-6 py-4">
-                              <div className="flex items-center gap-3">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-sm font-semibold text-cyan-800 ring-1 ring-cyan-100">
+                            <td className="break-words px-1.5 py-3 sm:px-3 sm:py-4">
+                              <div className="flex min-w-0 items-start gap-1 sm:gap-3">
+                                <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:flex bg-cyan-50 text-sm font-semibold text-cyan-800 ring-1 ring-cyan-100">
                                   {(item.propertyName || "?")
                                     .trim()
                                     .charAt(0)
                                     .toUpperCase()}
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="truncate font-medium text-slate-900">
+                                  <p className="break-words font-medium leading-tight text-slate-900">
                                     {item.propertyName}
                                   </p>
                                   {item.notes && (
-                                    <p className="max-w-[14rem] truncate text-xs text-slate-500">
+                                    <p className="break-words text-[10px] leading-tight text-slate-500 sm:text-xs">
                                       {item.notes}
                                     </p>
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                            <td className="break-words px-1 py-3 text-[10px] leading-tight text-slate-600 sm:px-3 sm:py-4 sm:text-sm">
                               {formatMonth(item.month)}
                             </td>
-                            <td className="whitespace-nowrap px-6 py-4">
+                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
                               <span className="text-slate-600">
                                 {formatDate(item.dueDate)}
                               </span>
                               {overdue && (
-                                <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-rose-600">
+                                <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-medium text-rose-600 sm:ml-2 sm:mt-0 sm:text-xs">
                                   <MdWarningAmber size={14} />
                                   Overdue
                                 </span>
                               )}
                             </td>
-                            <td className="whitespace-nowrap px-6 py-4">
+                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
                               <StatusPill status={item.status} />
                             </td>
-                            <td className="whitespace-nowrap px-6 py-4">
+                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
                               {hasPaymentInfo ? (
                                 <div>
                                   <p className="font-medium text-slate-800">
@@ -1858,7 +1873,8 @@ const Rent = () => {
                                     {formatDate(item.paymentDate)}
                                     {late > 0 && (
                                       <span className="ml-1.5 font-medium text-amber-700">
-                                        {late} {late === 1 ? "day" : "days"} late
+                                        {late} {late === 1 ? "day" : "days"}{" "}
+                                        late
                                       </span>
                                     )}
                                   </p>
@@ -1871,14 +1887,16 @@ const Rent = () => {
                                 <span className="text-slate-300">-</span>
                               )}
                             </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-right font-semibold tabular-nums text-slate-900">
+                            <td className="break-all px-1 py-3 text-right text-[10px] font-semibold tabular-nums text-slate-900 sm:px-3 sm:py-4 sm:text-sm">
                               ₹{formatINR(item.amount)}
                             </td>
                             {userCanEdit && (
-                              <td className="px-6 py-4 text-right">
+                              <td className="px-1 py-3 text-right sm:px-2 sm:py-4">
                                 <button
                                   aria-label={
-                                    isEditing ? "Cancel editing" : "Edit payment"
+                                    isEditing
+                                      ? "Cancel editing"
+                                      : "Edit payment"
                                   }
                                   onClick={() =>
                                     isEditing ? cancelEdit() : startEdit(item)
@@ -1897,7 +1915,10 @@ const Rent = () => {
 
                           {isEditing && (
                             <tr className="bg-slate-50/70">
-                              <td colSpan={userCanEdit ? 7 : 6} className="px-6 pb-5 pt-1">
+                              <td
+                                colSpan={userCanEdit ? 7 : 6}
+                                className="px-6 pb-5 pt-1"
+                              >
                                 <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 lg:flex-row lg:items-end">
                                   <div className="lg:w-44">
                                     <Label htmlFor={`edit-status-${item._id}`}>
@@ -1922,7 +1943,9 @@ const Rent = () => {
                                   {isPaidEdit && (
                                     <>
                                       <div className="lg:w-44">
-                                        <Label htmlFor={`edit-mode-${item._id}`}>
+                                        <Label
+                                          htmlFor={`edit-mode-${item._id}`}
+                                        >
                                           Mode of payment
                                         </Label>
                                         <select
@@ -1942,7 +1965,9 @@ const Rent = () => {
                                         </select>
                                       </div>
                                       <div className="lg:w-44">
-                                        <Label htmlFor={`edit-date-${item._id}`}>
+                                        <Label
+                                          htmlFor={`edit-date-${item._id}`}
+                                        >
                                           Date of payment
                                         </Label>
                                         <input
@@ -2016,16 +2041,28 @@ const Rent = () => {
             title="Month-wise summary"
             description="Grouped by due date. The bar shows how much has been collected."
           >
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+            <div className="w-full min-w-0">
+              <table className="w-full table-fixed text-[10px] sm:text-sm">
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <tr>
-                    <th className="px-6 py-3 text-left">Month</th>
-                    <th className="px-6 py-3 text-right">Paid</th>
-                    <th className="px-6 py-3 text-right">Unpaid</th>
-                    <th className="px-6 py-3 text-right">Pending</th>
-                    <th className="px-6 py-3 text-right">Total</th>
-                    <th className="px-6 py-3 text-left">Collected</th>
+                    <th className="break-words px-1 py-3 text-left text-[10px] sm:px-2 sm:text-xs">
+                      Month
+                    </th>
+                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-2 sm:text-xs">
+                      Paid
+                    </th>
+                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-2 sm:text-xs">
+                      Unpaid
+                    </th>
+                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-2 sm:text-xs">
+                      Pending
+                    </th>
+                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-2 sm:text-xs">
+                      Total
+                    </th>
+                    <th className="break-words px-1 py-3 text-left text-[10px] sm:px-2 sm:text-xs">
+                      Collected
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2042,30 +2079,30 @@ const Rent = () => {
                           key={label}
                           className="transition-colors hover:bg-slate-50/70"
                         >
-                          <td className="whitespace-nowrap px-6 py-3.5 font-medium text-slate-900">
+                          <td className="break-words px-1 py-3 font-medium leading-tight text-slate-900 sm:px-2 sm:py-3.5">
                             {label}
                           </td>
-                          <td className="px-6 py-3.5 text-right tabular-nums text-emerald-700">
+                          <td className="break-all px-1 py-3 text-right tabular-nums text-emerald-700 sm:px-2 sm:py-3.5">
                             ₹{formatINR(data.Paid)}
                           </td>
-                          <td className="px-6 py-3.5 text-right tabular-nums text-rose-700">
+                          <td className="break-all px-1 py-3 text-right tabular-nums text-rose-700 sm:px-2 sm:py-3.5">
                             ₹{formatINR(data.Unpaid)}
                           </td>
-                          <td className="px-6 py-3.5 text-right tabular-nums text-amber-700">
+                          <td className="break-all px-1 py-3 text-right tabular-nums text-amber-700 sm:px-2 sm:py-3.5">
                             ₹{formatINR(data.Pending)}
                           </td>
-                          <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
+                          <td className="break-all px-1 py-3 text-right font-semibold tabular-nums text-slate-900 sm:px-2 sm:py-3.5">
                             ₹{formatINR(data.Total)}
                           </td>
-                          <td className="px-6 py-3.5">
-                            <div className="flex items-center gap-2">
-                              <div className="h-1.5 w-20 rounded-full bg-slate-100">
+                          <td className="px-1 py-3 sm:px-2 sm:py-3.5">
+                            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                              <div className="hidden h-1.5 w-20 rounded-full bg-slate-100 sm:block">
                                 <div
                                   className="h-1.5 rounded-full bg-emerald-500"
                                   style={{ width: `${collected}%` }}
                                 />
                               </div>
-                              <span className="w-9 text-xs tabular-nums text-slate-500">
+                              <span className="text-[10px] tabular-nums text-slate-500 sm:w-9 sm:text-xs">
                                 {collected}%
                               </span>
                             </div>

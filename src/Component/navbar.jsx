@@ -1,5 +1,3 @@
-
-
 // import { useEffect, useState } from "react";
 // import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
@@ -24,7 +22,7 @@
 
 // const ICONS = {
 //   // Dashboard: home icon
-//   dashboard: "M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6", 
+//   dashboard: "M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6",
 //   // Enquiry: person with plus icon
 //   enquiry: "M16 20v-1.5a4.5 4.5 0 00-4.5-4.5h-3A4.5 4.5 0 004 18.5V20M10 10a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19 8v6M16 11h6",
 //   // New Bill: invoice/document with a currency mark
@@ -456,9 +454,6 @@
 
 // export default NavigationTabs;
 
-
-
-
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { isEmployeeAdmin } from "../utils/adminCheck";
@@ -491,25 +486,33 @@ const Icon = ({ d, className = "h-5 w-5" }) => (
 
 const ICONS = {
   // Dashboard: home icon
-  dashboard: "M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6", 
+  dashboard: "M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6",
   // Enquiry: person with plus icon
-  enquiry: "M16 20v-1.5a4.5 4.5 0 00-4.5-4.5h-3A4.5 4.5 0 004 18.5V20M10 10a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19 8v6M16 11h6",
+  enquiry:
+    "M16 20v-1.5a4.5 4.5 0 00-4.5-4.5h-3A4.5 4.5 0 004 18.5V20M10 10a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM19 8v6M16 11h6",
   // New Bill: invoice/document with a currency mark
-  invoice: "M6 3h9l4 4v14H6a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5M8 12h8M8 16h4M12 10v4m-2-2h4",
+  invoice:
+    "M6 3h9l4 4v14H6a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5M8 12h8M8 16h4M12 10v4m-2-2h4",
   // All Enquiry: clipboard with checklist rows
-  enquiries: "M9 4h6a2 2 0 012 2v1h2v14H5V7h2V6a2 2 0 012-2zM9 4V3h6v1M9 11h1m2 0h3M9 15h1m2 0h3",
+  enquiries:
+    "M9 4h6a2 2 0 012 2v1h2v14H5V7h2V6a2 2 0 012-2zM9 4V3h6v1M9 11h1m2 0h3M9 15h1m2 0h3",
   // Staff: group of people
-  users: "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8zM20 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+  users:
+    "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8zM20 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
   // Referral System: connected people / referral network
-  referral: "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M16 11h6M19 5v3",
+  referral:
+    "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M16 11h6M19 5v3",
   // Add-on Account: user with an additional account badge
-  addOnAccount: "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M16 11h6",
+  addOnAccount:
+    "M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M16 11h6",
   // Staff attendance: employee badge with check
-  staffCheck: "M12 3a3 3 0 100 6 3 3 0 000-6zM5 20v-1a7 7 0 0114 0v1H5zm11-8 2 2 3-3",
+  staffCheck:
+    "M12 3a3 3 0 100 6 3 3 0 000-6zM5 20v-1a7 7 0 0114 0v1H5zm11-8 2 2 3-3",
   // Reports: analytics bars
   chart: "M4 19V5M4 19h16M8 15v-4M12 15V7M16 15v-7M20 15V4",
   // Daily attendance: calendar with a check
-  calendarCheck: "M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zm3 9 2 2 4-4",
+  calendarCheck:
+    "M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zm3 9 2 2 4-4",
   trash: "M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6",
   logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -623,7 +626,13 @@ const NavigationTabs = () => {
       title: "Staff Attendance",
       adminOnly: true,
     },
-    { name: "Recycle Bin", path: "/recycle-bin", icon: ICONS.trash, title: "Recycle Bin", adminOnly: true },
+    {
+      name: "Recycle Bin",
+      path: "/recycle-bin",
+      icon: ICONS.trash,
+      title: "Recycle Bin",
+      adminOnly: true,
+    },
   ];
 
   // Filter tabs based on role permissions
@@ -657,14 +666,13 @@ const NavigationTabs = () => {
   });
 
   const email = employee?.personalDetails?.email || "";
-  const name =
-    employee?.personalDetails?.name || email.split("@")[0] || "User";
+  const name = employee?.personalDetails?.name || email.split("@")[0] || "User";
 
   const current =
     tabs.find((tab) =>
       tab.path === "/"
         ? pathname === "/"
-        : pathname.toLowerCase().startsWith(tab.path.toLowerCase())
+        : pathname.toLowerCase().startsWith(tab.path.toLowerCase()),
     )?.title || "Movement Rehab";
 
   const toggleCollapsed = () => {
@@ -682,6 +690,18 @@ const NavigationTabs = () => {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  // Keep the page behind the mobile drawer fixed while the menu is open.
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   // Close the drawer with Escape
   useEffect(() => {
@@ -740,13 +760,15 @@ const NavigationTabs = () => {
     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#082F6B] to-[#051F4A] text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(0,194,203,0.22),transparent_55%)]" />
 
-      <div className="relative flex h-full flex-col px-3 py-5">
+      <div className="relative flex h-full min-h-0 flex-col px-3 py-5">
         {/* Brand */}
         <Link
           to={isAccountant(employee) ? "/Accountsection" : "/"}
           title="Movement Rehab"
           className={`mb-7 flex items-center rounded-2xl bg-white shadow-lg shadow-black/20 ring-1 ring-white/40 ${
-            slim ? "mx-auto h-11 w-11 justify-center" : "min-h-[60px] w-full justify-center px-3 py-2.5"
+            slim
+              ? "mx-auto h-11 w-11 justify-center"
+              : "min-h-[60px] w-full justify-center px-3 py-2.5"
           }`}
         >
           {slim ? (
@@ -765,7 +787,10 @@ const NavigationTabs = () => {
         )}
 
         {/* Navigation links */}
-        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pb-3 pr-1">
+        <nav
+          className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pb-3 pr-1 touch-pan-y"
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
           {visibleTabs.map((tab) => (
             <NavLink
               key={tab.path}
@@ -888,7 +913,7 @@ const NavigationTabs = () => {
         />
 
         <aside
-          className={`absolute inset-y-0 left-0 w-72 transform shadow-2xl transition-transform duration-200 ${
+          className={`absolute inset-y-0 left-0 flex h-full max-h-[100dvh] w-72 min-h-0 flex-col transform shadow-2xl transition-transform duration-200 ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
         >
