@@ -869,14 +869,14 @@
 //                     <tr>
 //                       <td
 //                         colSpan={5}
-//                         className="px-6 py-3.5 text-right font-medium text-slate-600"
+//                         className="px-2 py-3.5 text-right font-medium text-slate-600 sm:px-3"
 //                       >
 //                         Total
 //                       </td>
-//                       <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
+//                       <td className="whitespace-nowrap px-1 py-3.5 text-right text-xs font-semibold tabular-nums text-slate-900 sm:px-2 sm:text-sm">
 //                         ₹{formatINR(totalAmount)}
 //                       </td>
-//                       <td />
+//                       {userCanEdit && <td />}
 //                     </tr>
 //                   </tfoot>
 //                 )}
@@ -926,7 +926,7 @@
 //                           <td className="px-6 py-3.5 text-right tabular-nums text-amber-700">
 //                             ₹{formatINR(data.Pending)}
 //                           </td>
-//                           <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
+//                           <td className="whitespace-nowrap px-1 py-3.5 text-right text-xs font-semibold tabular-nums text-slate-900 sm:px-2 sm:text-sm">
 //                             ₹{formatINR(data.Total)}
 //                           </td>
 //                           <td className="px-6 py-3.5">
@@ -1759,29 +1759,41 @@ const Rent = () => {
             description="Select the pencil to update a payment's status, mode and date."
           >
             <div className="w-full min-w-0">
-              <table className="w-full table-fixed text-[11px] sm:text-sm">
+              <table className="w-full table-fixed text-sm">
+                <colgroup>
+                  {userCanEdit ? (
+                    <>
+                      <col style={{ width: "22%" }} />
+                      <col style={{ width: "16%" }} />
+                      <col style={{ width: "14%" }} />
+                      <col style={{ width: "13%" }} />
+                      <col style={{ width: "18%" }} />
+                      <col style={{ width: "12%" }} />
+                      <col style={{ width: "5%" }} />
+                    </>
+                  ) : (
+                    <>
+                      <col style={{ width: "23%" }} />
+                      <col style={{ width: "17%" }} />
+                      <col style={{ width: "15%" }} />
+                      <col style={{ width: "14%" }} />
+                      <col style={{ width: "18%" }} />
+                      <col style={{ width: "13%" }} />
+                    </>
+                  )}
+                </colgroup>
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                   <tr>
-                    <th className="break-words px-1.5 py-3 text-[10px] sm:px-3 sm:text-xs">
-                      Property
-                    </th>
-                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
-                      Month
-                    </th>
-                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
-                      Due date
-                    </th>
-                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
-                      Status
-                    </th>
-                    <th className="break-words px-1 py-3 text-[10px] sm:px-3 sm:text-xs">
-                      Payment
-                    </th>
-                    <th className="break-words px-1 py-3 text-right text-[10px] sm:px-3 sm:text-xs">
+                    <th className="px-2 py-3 text-xs sm:px-3">Property</th>
+                    <th className="px-2 py-3 text-xs sm:px-3">Month</th>
+                    <th className="px-2 py-3 text-xs sm:px-3">Due date</th>
+                    <th className="px-2 py-3 text-xs sm:px-3">Status</th>
+                    <th className="px-2 py-3 text-xs sm:px-3">Payment</th>
+                    <th className="px-2 py-3 text-right text-xs sm:px-3">
                       Amount
                     </th>
                     {userCanEdit && (
-                      <th className="w-8 px-1 py-3 sm:w-12 sm:px-2">
+                      <th className="px-1 py-3">
                         <span className="sr-only">Actions</span>
                       </th>
                     )}
@@ -1798,7 +1810,7 @@ const Rent = () => {
                       {error}
                     </TableMessage>
                   ) : displayedData.length === 0 ? (
-                    <TableMessage colSpan={7}>
+                    <TableMessage colSpan={userCanEdit ? 7 : 6}>
                       No rent records for this period. Add one using the form.
                     </TableMessage>
                   ) : (
@@ -1826,31 +1838,33 @@ const Rent = () => {
                               isEditing ? "bg-slate-50/70" : ""
                             }`}
                           >
-                            <td className="break-words px-1.5 py-3 sm:px-3 sm:py-4">
-                              <div className="flex min-w-0 items-start gap-1 sm:gap-3">
-                                <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:flex bg-cyan-50 text-sm font-semibold text-cyan-800 ring-1 ring-cyan-100">
+                            <td className="min-w-0 px-2 py-4 sm:px-3">
+                              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-sm font-semibold text-cyan-800 ring-1 ring-cyan-100">
                                   {(item.propertyName || "?")
                                     .trim()
                                     .charAt(0)
                                     .toUpperCase()}
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="break-words font-medium leading-tight text-slate-900">
+                                  <p className="whitespace-normal break-words [overflow-wrap:anywhere] font-medium leading-snug text-slate-900">
                                     {item.propertyName}
                                   </p>
                                   {item.notes && (
-                                    <p className="break-words text-[10px] leading-tight text-slate-500 sm:text-xs">
+                                    <p className="mt-0.5 max-w-full truncate text-xs text-slate-500">
                                       {item.notes}
                                     </p>
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td className="break-words px-1 py-3 text-[10px] leading-tight text-slate-600 sm:px-3 sm:py-4 sm:text-sm">
-                              {formatMonth(item.month)}
+                            <td className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere] px-2 py-4 text-sm text-slate-600 sm:px-3">
+                              <span title={formatMonth(item.month)}>
+                                {formatMonth(item.month)}
+                              </span>
                             </td>
-                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
-                              <span className="text-slate-600">
+                            <td className="px-2 py-4 text-sm sm:px-3">
+                              <span className="whitespace-nowrap text-slate-600">
                                 {formatDate(item.dueDate)}
                               </span>
                               {overdue && (
@@ -1860,13 +1874,16 @@ const Rent = () => {
                                 </span>
                               )}
                             </td>
-                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
+                            <td className="px-2 py-4 text-sm sm:px-3">
                               <StatusPill status={item.status} />
                             </td>
-                            <td className="break-words px-1 py-3 text-[10px] leading-tight sm:px-3 sm:py-4 sm:text-sm">
+                            <td className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere] px-2 py-4 text-sm sm:px-3">
                               {hasPaymentInfo ? (
-                                <div>
-                                  <p className="font-medium text-slate-800">
+                                <div className="min-w-0">
+                                  <p
+                                    className="break-words font-medium text-slate-800 [overflow-wrap:anywhere]"
+                                    title={item.paymentMode || "-"}
+                                  >
                                     {item.paymentMode || "-"}
                                   </p>
                                   <p className="text-xs text-slate-500">
@@ -1887,11 +1904,11 @@ const Rent = () => {
                                 <span className="text-slate-300">-</span>
                               )}
                             </td>
-                            <td className="break-all px-1 py-3 text-right text-[10px] font-semibold tabular-nums text-slate-900 sm:px-3 sm:py-4 sm:text-sm">
+                            <td className="whitespace-nowrap px-1 py-4 text-right text-xs font-semibold tabular-nums text-slate-900 sm:px-2 sm:text-sm">
                               ₹{formatINR(item.amount)}
                             </td>
                             {userCanEdit && (
-                              <td className="px-1 py-3 text-right sm:px-2 sm:py-4">
+                              <td className="px-1 py-4 text-center">
                                 <button
                                   aria-label={
                                     isEditing
@@ -2022,14 +2039,14 @@ const Rent = () => {
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-6 py-3.5 text-right font-medium text-slate-600"
+                        className="px-2 py-3.5 text-right font-medium text-slate-600 sm:px-3"
                       >
                         Total
                       </td>
                       <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
                         ₹{formatINR(totalAmount)}
                       </td>
-                      <td />
+                      {userCanEdit && <td />}
                     </tr>
                   </tfoot>
                 )}

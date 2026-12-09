@@ -75,8 +75,6 @@
 
 // export default attendanceRouter;
 
-
-
 import express from "express";
 import {
   createAttendance,
@@ -119,7 +117,7 @@ attendanceRouter.post(
   "/createAttendance",
   employeeAuth,
   nonAccountantGuard,
-  createAttendance
+  createAttendance,
 );
 
 attendanceRouter.post(
@@ -127,7 +125,7 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  createEmployeeAttendance
+  createEmployeeAttendance,
 );
 
 // --- Staff attendance management ---
@@ -137,7 +135,7 @@ attendanceRouter.get(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  employeeAttendanceDay
+  employeeAttendanceDay,
 );
 
 attendanceRouter.post(
@@ -145,7 +143,7 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  markEmployeeAttendance
+  markEmployeeAttendance,
 );
 
 attendanceRouter.get(
@@ -153,7 +151,7 @@ attendanceRouter.get(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  employeeAttendanceMonth
+  employeeAttendanceMonth,
 );
 
 // --- Patient attendance reports ---
@@ -162,42 +160,30 @@ attendanceRouter.get(
   "/patients/day",
   employeeAuth,
   adminOnly,
-  patientAttendanceDay
+  patientAttendanceDay,
 );
 
 attendanceRouter.get(
   "/patients/month",
   employeeAuth,
   adminOnly,
-  patientAttendanceMonth
+  patientAttendanceMonth,
 );
 
 attendanceRouter.get(
   "/patients/year",
   employeeAuth,
   adminOnly,
-  patientAttendanceYear
+  patientAttendanceYear,
 );
 
 // --- Employee self-service attendance (TOTP) ---
 
-attendanceRouter.get(
-  "/totp/status",
-  employeeAuth,
-  totpStatus
-);
+attendanceRouter.get("/totp/status", employeeAuth, totpStatus);
 
-attendanceRouter.post(
-  "/totp/enroll",
-  employeeAuth,
-  enrollTotp
-);
+attendanceRouter.post("/totp/enroll", employeeAuth, enrollTotp);
 
-attendanceRouter.post(
-  "/totp/confirm",
-  employeeAuth,
-  confirmTotp
-);
+attendanceRouter.post("/totp/confirm", employeeAuth, confirmTotp);
 
 // Owner sets up an authenticator for a staff member.
 
@@ -206,7 +192,7 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  enrollTotpFor
+  enrollTotpFor,
 );
 
 attendanceRouter.post(
@@ -214,45 +200,27 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
-  confirmTotpFor
+  confirmTotpFor,
 );
 
 // Employee self check-in.
 
-attendanceRouter.get(
-  "/me/today",
-  employeeAuth,
-  myAttendanceToday
-);
+attendanceRouter.get("/me/today", employeeAuth, myAttendanceToday);
 
 attendanceRouter.post(
   "/selfCheckIn",
   employeeAuth,
   clinicIp,
   clinicLocation,
-  selfCheckIn
+  selfCheckIn,
 );
 
 // --- Attendance portal ---
 
-attendanceRouter.post(
-  "/punch",
-  clinicIp,
-  clinicLocation,
-  employeePunch
-);
+attendanceRouter.post("/punch", clinicIp, clinicLocation, employeePunch);
 
-attendanceRouter.get(
-  "/me/month",
-  employeeAuth,
-  myAttendanceMonth
-);
+attendanceRouter.get("/me/month", employeeAuth, myAttendanceMonth);
 
-attendanceRouter.post(
-  "/patient/punch",
-  clinicIp,
-  clinicLocation,
-  patientPunch
-);
+attendanceRouter.post("/patient/punch", clinicIp, clinicLocation, patientPunch);
 
 export default attendanceRouter;

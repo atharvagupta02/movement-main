@@ -2330,6 +2330,9 @@ const fmtDate = (d) =>
 // Convert a stored date into the YYYY-MM-DD format required by date inputs.
 const toDateInputValue = (value) => {
   if (!value) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -3102,18 +3105,20 @@ const AllEnquiry = () => {
                 ? editData.patientStatus === "true"
                 : undefined,
             remark: editData.remark,
-            ...Object.keys(editData)
-              .filter(
-                (key) =>
-                  /^followUp\d+$/.test(key) || /^followUpNote\d+$/.test(key),
-              )
-              .reduce((acc, key) => {
-                acc[key] = key.startsWith("followUpNote")
-                  ? editData[key] || ""
-                  : editData[key] || null;
-
+            ...Array.from({ length: 10 }, (_, index) => index + 1).reduce(
+              (acc, number) => {
+                const dateKey = `followUp${number}`;
+                const noteKey = `followUpNote${number}`;
+                if (Object.prototype.hasOwnProperty.call(editData, dateKey)) {
+                  acc[dateKey] = editData[dateKey] || null;
+                }
+                if (Object.prototype.hasOwnProperty.call(editData, noteKey)) {
+                  acc[noteKey] = editData[noteKey] || "";
+                }
                 return acc;
-              }, {}),
+              },
+              {},
+            ),
           }),
         },
       );
@@ -3497,7 +3502,7 @@ const AllEnquiry = () => {
                     Complaint
                   </th>
 
-                  <th className="hidden px-3 py-3 font-semibold xl:table-cell">
+                  <th className="hidden px-3 py-3 font-semibold lg:table-cell">
                     Follow up
                   </th>
 
@@ -3548,7 +3553,7 @@ const AllEnquiry = () => {
                       <p className="truncate">{entry.chiefComplaint || "-"}</p>
                     </td>
 
-                    <td className="hidden max-w-[220px] px-3 py-3.5 text-slate-600 xl:table-cell">
+                    <td className="hidden max-w-[220px] px-3 py-3.5 text-slate-600 lg:table-cell">
                       {(() => {
                         const latest = hasFollowUp
                           ? getLatestFollowUp(entry)

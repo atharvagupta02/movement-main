@@ -237,10 +237,10 @@
 
 //   // Sidebar content
 //   const SidebarBody = ({ slim }) => (
-//     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#082F6B] to-[#051F4A] text-white">
+//     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-gradient-to-b from-[#082F6B] to-[#051F4A] text-white">
 //       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(0,194,203,0.22),transparent_55%)]" />
 
-//       <div className="relative flex h-full flex-col px-3 py-5">
+//       <div className="relative flex h-full min-h-0 flex-col px-3 py-5">
 //         {/* Brand */}
 //         <Link
 //           to="/"
@@ -691,7 +691,7 @@ const NavigationTabs = () => {
     setOpen(false);
   }, [pathname]);
 
-  // Keep the page behind the mobile drawer fixed while the menu is open.
+  // Prevent the page behind the mobile drawer from scrolling while it is open.
   useEffect(() => {
     if (!open) return;
 
@@ -757,7 +757,7 @@ const NavigationTabs = () => {
 
   // Sidebar content
   const SidebarBody = ({ slim }) => (
-    <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#082F6B] to-[#051F4A] text-white">
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-gradient-to-b from-[#082F6B] to-[#051F4A] text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(0,194,203,0.22),transparent_55%)]" />
 
       <div className="relative flex h-full min-h-0 flex-col px-3 py-5">
@@ -787,10 +787,7 @@ const NavigationTabs = () => {
         )}
 
         {/* Navigation links */}
-        <nav
-          className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pb-3 pr-1 touch-pan-y"
-          style={{ WebkitOverflowScrolling: "touch" }}
-        >
+        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-y-contain pb-3 pr-1">
           {visibleTabs.map((tab) => (
             <NavLink
               key={tab.path}
@@ -899,23 +896,50 @@ const NavigationTabs = () => {
       </aside>
 
       {/* Mobile drawer */}
+
+      {/* Mobile drawer */}
+
+      {/* Mobile drawer */}
+
+      {/* Mobile Drawer - Fixed from Top to Bottom */}
       <div
-        className={`fixed inset-0 z-50 lg:hidden ${
+        className={`fixed inset-0 z-[100] lg:hidden ${
           open ? "" : "pointer-events-none"
         }`}
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: "100%",
+          height: "100dvh",
+          minHeight: "100dvh",
+          overflow: "hidden",
+        }}
       >
+        {/* Background Overlay */}
         <button
           aria-label="Close menu"
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity ${
+          className={`absolute inset-0 h-full w-full bg-slate-900/60 backdrop-blur-sm transition-opacity ${
             open ? "opacity-100" : "opacity-0"
           }`}
         />
 
+        {/* Sidebar Panel */}
         <aside
-          className={`absolute inset-y-0 left-0 flex h-full max-h-[100dvh] w-72 min-h-0 flex-col transform shadow-2xl transition-transform duration-200 ${
+          className={`absolute inset-y-0 left-0 z-10 w-72 transform shadow-2xl transition-transform duration-200 ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            height: "100%",
+            minHeight: "100dvh",
+            maxHeight: "100dvh",
+          }}
         >
           <SidebarBody slim={false} />
         </aside>
