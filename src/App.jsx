@@ -1,6 +1,3 @@
-
-
-
 import {
   BrowserRouter as Router,
   Routes,
@@ -113,7 +110,6 @@ function GlobalBackButton() {
 // MAIN APP
 // ======================================================
 
-
 function App() {
   const [role, setRole] = useState(() => {
     try {
@@ -131,10 +127,7 @@ function App() {
 
       <Routes>
         {/* AUTHENTICATION */}
-        <Route
-          path="/auth"
-          element={<AuthPage setRole={setRole} />}
-        />
+        <Route path="/auth" element={<AuthPage setRole={setRole} />} />
 
         {/* DASHBOARD */}
         <Route
@@ -309,10 +302,7 @@ function App() {
           <Route path="investment" element={<Investment />} />
 
           {/* Staff Attendance Report */}
-          <Route
-            path="attendance"
-            element={<Attendence />}
-          />
+          <Route path="attendance" element={<Attendence />} />
         </Route>
 
         {/* REFERRAL SYSTEM */}
@@ -339,11 +329,8 @@ function App() {
           }
         />
 
-        {/* EMPLOYEE / PATIENT CHECK-IN */}
-        <Route
-          path="/daily-attendance"
-          element={<PatientAttendancePage />}
-        />
+        {/* STAFF QR ATTENDANCE PORTAL */}
+        <Route path="/daily-attendance" element={<PatientAttendancePage />} />
 
         {/* STAFF ATTENDANCE MANAGEMENT - DIRECT ROUTE */}
         <Route
@@ -368,13 +355,9 @@ function App() {
             </ProtectedRoute>
           }
         />
-
       </Routes>
     </Router>
   );
 }
 
-
 export default App;
-
-

@@ -26,16 +26,6 @@ const app = express();
 
 //middewares
 
-// req.ip must be the real client for the clinic IP allowlist (middleware/clinicIp.js).
-// Behind a proxy (Vercel, nginx, Cloudflare) set TRUST_PROXY to the number of
-// proxy hops, e.g. TRUST_PROXY=1. Leave it unset when Express is exposed
-// directly - trusting a proxy that is not there lets a client forge
-// X-Forwarded-For and bypass the allowlist.
-if (process.env.TRUST_PROXY) {
-  const hops = Number(process.env.TRUST_PROXY);
-  app.set("trust proxy", Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
-}
-
 app.use(express.json());
 
 // CORS_ORIGINS = comma-separated list of the frontend URLs allowed to call this
@@ -84,9 +74,8 @@ app.use("/api/report", reportRouter);
 app.use("/api/bill", reportRouter);
 app.use("/api/employee", employeeRouter);
 app.use("/api/treatmentPlan", treatmentPlanRouter);
-app.use("/api/attendance",attendanceRouter );
+app.use("/api/attendance", attendanceRouter);
 app.use("/api/recycle-bin", recycleBinRouter);
 app.use("/api/account", accountRouter);
-
 
 export default app;

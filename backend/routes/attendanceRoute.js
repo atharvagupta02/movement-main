@@ -12,18 +12,35 @@ import {
 } from "../controllers/attendanceController.js";
 import { myAttendanceMonth } from "../controllers/portalController.js";
 import {
-  requestSelfAttendanceOtp,
-  verifySelfAttendanceOtp,
-  requestEmployeePunchOtp,
-  verifyEmployeePunchOtp,
-} from "../controllers/smsAttendanceController.js";
+  enrollTotp,
+  confirmTotp,
+  totpStatus,
+  enrollTotpFor,
+  confirmTotpFor,
+} from "../controllers/totpController.js";
+import {
+  createAttendanceQrSession,
+  verifyAttendanceQr,
+} from "../controllers/qrAttendanceController.js";
 import employeeAuth from "../middleware/employeeAuth.js";
 import adminOnly from "../middleware/adminOnly.js";
 import { nonAccountantGuard } from "../middleware/roleGuard.js";
 
 const attendanceRouter = express.Router();
 
-// Patient attendance is recorded manually by staff through createAttendance.
+const attendanceManagerOnly = (req, res, next) => {
+  if (!["superadmin", "founder"].includes(req.userRole)) {
+    return res.status(403).json({
+      success: false,
+      message:
+        "Only Super Admin and Founder can manage attendance QR codes and authenticator setup.",
+    });
+  }
+  next();
+};
+
+// Patient attendance is recorded manually by staff. No patient self-punch or
+// patient/staff GPS, clinic Wi-Fi, or IP-location middleware is applied.
 attendanceRouter.post(
   "/createAttendance",
   employeeAuth,
@@ -61,7 +78,7 @@ attendanceRouter.get(
   employeeAttendanceMonth,
 );
 
-// Patient attendance reports. Patients do not punch themselves.
+// Patient attendance reports. Patient attendance is marked manually by staff.
 attendanceRouter.get(
   "/patients/day",
   employeeAuth,
@@ -81,14 +98,38 @@ attendanceRouter.get(
   patientAttendanceYear,
 );
 
-// Signed-in staff: request a fresh SMS OTP for the next action, then verify it.
-attendanceRouter.get("/me/today", employeeAuth, myAttendanceToday);
-attendanceRouter.post("/otp/request", employeeAuth, requestSelfAttendanceOtp);
-attendanceRouter.post("/selfCheckIn", employeeAuth, verifySelfAttendanceOtp);
-attendanceRouter.get("/me/month", employeeAuth, myAttendanceMonth);
+// TOTP authenticator enrollment and status.
+attendanceRouter.post("/totp/enroll", employeeAuth, enrollTotp);
+attendanceRouter.post("/totp/confirm", employeeAuth, confirmTotp);
+attendanceRouter.get("/totp/status", employeeAuth, totpStatus);
+attendanceRouter.post(
+  "/totp/enroll-for",
+  employeeAuth,
+  adminOnly,
+  attendanceManagerOnly,
+  enrollTotpFor,
+);
+attendanceRouter.post(
+  "/totp/confirm-for",
+  employeeAuth,
+  adminOnly,
+  attendanceManagerOnly,
+  confirmTotpFor,
+);
 
-// Staff portal: Employee ID -> SMS OTP -> attendance.
-attendanceRouter.post("/punch/request-otp", requestEmployeePunchOtp);
-attendanceRouter.post("/punch/verify-otp", verifyEmployeePunchOtp);
+// Admin creates a short-lived QR. Employees scan it and verify with their
+// registered TOTP authenticator; the server rejects expiry and replay.
+attendanceRouter.post(
+  "/qr/generate",
+  employeeAuth,
+  adminOnly,
+  attendanceManagerOnly,
+  createAttendanceQrSession,
+);
+attendanceRouter.post("/qr/verify", verifyAttendanceQr);
+
+// Read-only self attendance state remains available to the signed-in employee.
+attendanceRouter.get("/me/today", employeeAuth, myAttendanceToday);
+attendanceRouter.get("/me/month", employeeAuth, myAttendanceMonth);
 
 export default attendanceRouter;

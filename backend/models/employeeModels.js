@@ -105,14 +105,6 @@ const EmployeeSchema = new mongoose.Schema(
         select: false, // blocks replay of an already-used 30s code
       },
     },
-    // One-time SMS code used only for staff check-in/check-out.
-    smsAttendanceOtp: {
-      codeHash: { type: String, select: false },
-      action: { type: String, enum: ["in", "out"], select: false },
-      expiresAt: { type: Date, select: false },
-      lastSentAt: { type: Date, select: false },
-      attempts: { type: Number, default: 0, select: false },
-    },
   },
   { timestamps: true },
 );

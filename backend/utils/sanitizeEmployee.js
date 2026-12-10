@@ -21,7 +21,6 @@ const sanitizeEmployee = (employee) => {
       enrolledAt: plain.totp.enrolledAt,
     };
   }
-  delete plain.smsAttendanceOtp;
 
   return plain;
 };

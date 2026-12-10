@@ -1,14 +1,12 @@
 /**
  * Failed-attempt limiter for the public attendance endpoints.
  *
- * An employee ID is not a secret, so the only thing between a stranger on the
- * clinic WiFi and someone else's punch is a 6-digit code that rotates every 30
- * seconds. Without a limit that code can be brute-forced; this caps wrong
- * guesses per key inside a window.
+ * An employee ID is not a secret, so QR attendance also verifies the
+ * employee's 6-digit authenticator code. This caps incorrect code guesses
+ * per employee and network address inside a time window.
  *
- * State is in process memory. That is right for one server, but on a
- * serverless host (Vercel) each instance has its own counter, so the effective
- * limit is looser there - clinicIp is the backstop in that case.
+ * State is in process memory. On a serverless host each instance has its own
+ * counter, so the effective limit is looser there.
  */
 export const createLimiter = ({ max, windowMs }) => {
   const hits = new Map();
