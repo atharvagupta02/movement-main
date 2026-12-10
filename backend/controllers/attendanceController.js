@@ -1,8 +1,7 @@
 // import Attendance from "../models/attendanceModel.js";
 // import Employee from "../models/employeeModels.js";
 // import Patient from "../models/patientModel.js";
-// import { verifyEmployeeCode } from "./totpController.js";
-// import { istDayRange, startOfIstDay } from "../utils/attendanceDay.js";
+// // import { istDayRange, startOfIstDay } from "../utils/attendanceDay.js";
 // import { publicRecord, punchRecord } from "../utils/punch.js";
 // import { isEmployeeAdmin } from "../utils/adminCheck.js";
 
@@ -557,7 +556,6 @@
 import Attendance from "../models/attendanceModel.js";
 import Employee from "../models/employeeModels.js";
 import Patient from "../models/patientModel.js";
-import { verifyEmployeeCode } from "./totpController.js";
 import { istDayRange, startOfIstDay } from "../utils/attendanceDay.js";
 import { publicRecord, punchRecord } from "../utils/punch.js";
 import { isEmployeeAdmin } from "../utils/adminCheck.js";
@@ -808,57 +806,6 @@ export const createEmployeeAttendance = async (req, res) => {
 /**
  * POST /api/attendance/selfCheckIn
  */
-export const selfCheckIn = async (req, res) => {
-  try {
-    const employee = await Employee.findById(req.id);
-
-    if (!employee) {
-      return res.status(404).json({
-        success: false,
-        message: "Employee not found",
-      });
-    }
-
-    if (employee.personalDetails?.status === "Inactive") {
-      return res.status(403).json({
-        success: false,
-        message: "This employee is inactive",
-      });
-    }
-
-    const { action, attendance } = await punchRecord({
-      type: "employee",
-      subjectId: employee._id,
-    });
-
-    if (action === "done") {
-      return res.status(409).json({
-        success: false,
-        message: "Check-in and check-out are already recorded for today",
-        code: "ALREADY_COMPLETE",
-        data: publicRecord(attendance),
-      });
-    }
-
-    return res.status(action === "in" ? 201 : 200).json({
-      success: true,
-      message:
-        action === "in"
-          ? `Check-in marked${attendance.late ? " (late)" : ""}`
-          : "Check-out marked",
-      action,
-      data: publicRecord(attendance),
-    });
-  } catch (error) {
-    console.error("selfCheckIn:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Server error",
-      error: error.message,
-    });
-  }
-};
 
 /**
  * GET /api/attendance/me/today
@@ -941,7 +888,7 @@ export const employeeAttendanceDay = async (req, res) => {
 
     const employees = await Employee.find()
       .select(
-        "personalDetails.fullName personalDetails.employeeId personalDetails.employeeType totp.enabled",
+        "personalDetails.fullName personalDetails.employeeId personalDetails.employeeType personalDetails.contactNumber",
       )
       .lean();
 
@@ -965,7 +912,7 @@ export const employeeAttendanceDay = async (req, res) => {
         code: employee.personalDetails?.employeeId || null,
         name: employee.personalDetails?.fullName || "(unnamed)",
         role: employee.personalDetails?.employeeType || null,
-        authenticator: !!employee.totp?.enabled,
+        contactNumber: employee.personalDetails?.contactNumber || "",
         status: record?.status || null,
         inTime: record?.inTime || null,
         outTime: record?.outTime || null,

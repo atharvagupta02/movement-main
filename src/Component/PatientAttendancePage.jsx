@@ -598,8 +598,7 @@
 //   const navigate = useNavigate();
 //   const location = useLocation();
 
-//   const [role, setRole] = useState("employee");
-//   const [me, setMe] = useState(null); // signed in: { name, code, totpEnabled, today }
+// //   const [me, setMe] = useState(null); // signed in: { name, code, totpEnabled, today }
 //   const [view, setView] = useState("punch"); // punch | setup
 //   const [result, setResult] = useState(null);
 //   const [notice, setNotice] = useState("");
@@ -795,7 +794,7 @@
 //     body = <EmployeeForm onPunched={onEmployeePunched} />;
 //   }
 
-//   const showTabs = !result && !(me && view === "setup");
+//   const showTabs = false;
 
 //   return (
 //     <>
@@ -832,13 +831,11 @@ import { useLocation, useNavigate } from "react-router-dom";
      only the code is needed.
        GET  /api/attendance/me/today
        POST /api/attendance/selfCheckIn    { code }
-       POST /api/attendance/totp/enroll    (their own QR)
-       POST /api/attendance/totp/confirm   { code }
+       POST /api/attendance/otp/request    (send SMS OTP)
+       POST /api/attendance/selfCheckIn    { code }
 
-   PATIENT   Patient ID + the mobile number registered with the clinic.
-       POST /api/attendance/patient/punch  { patientId, contactNumber }
-
-   Both punches only work from the clinic network (enforced by the server).
+   Patient attendance is entered manually by staff in the dashboard.
+   Staff check-in and check-out require a fresh SMS OTP.
 ------------------------------------------------------------------- */
 
 const API = import.meta.env.VITE_BACKEND_URL;
@@ -863,46 +860,12 @@ const authHeaders = (token = readToken()) => ({
   ...(token ? { token } : {}),
 });
 
-// Marking attendance also sends where the phone is, so the clinic can insist
-// on being there. A fresh reading is asked for each time (never a remembered one).
-const PUNCH_PATHS = [
-  "/api/attendance/punch",
-  "/api/attendance/selfCheckIn",
-  "/api/attendance/patient/punch",
-];
-let lastLocationProblem = "";
-
-const getLocation = () =>
-  new Promise((resolve) => {
-    lastLocationProblem = "";
-    if (!navigator.geolocation) {
-      lastLocationProblem = "unsupported";
-      resolve(null);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (p) =>
-        resolve({
-          lat: p.coords.latitude,
-          lng: p.coords.longitude,
-          accuracy: p.coords.accuracy,
-        }),
-      (err) => {
-        lastLocationProblem = err.code === 1 ? "denied" : "unavailable";
-        resolve(null);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-    );
-  });
-
+// Staff attendance uses SMS OTP. No GPS or clinic Wi-Fi data is sent.
 const request = async (method, path, payload, token) => {
-  const location = PUNCH_PATHS.includes(path) ? await getLocation() : null;
   const res = await fetch(`${API}${path}`, {
     method,
     headers: authHeaders(token),
-    ...(payload
-      ? { body: JSON.stringify(location ? { ...payload, location } : payload) }
-      : {}),
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
   });
   const body = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, body };
@@ -924,36 +887,10 @@ const fmtWorked = (minutes) =>
 
 /** Turns a failed response into a message worth showing. */
 const readError = (status, body) => {
-  if (body?.code === "LOCATION_REQUIRED") {
-    if (lastLocationProblem === "denied") {
-      return "Location is blocked. Allow location for this site in your browser settings, then try again.";
-    }
-    if (lastLocationProblem === "unavailable") {
-      return "Could not get your location. Turn on GPS and try again.";
-    }
-    return "Turn on location for this site to mark attendance, then try again.";
-  }
-  if (body?.code === "LOCATION_TOO_VAGUE") {
-    return "Your location is not precise enough. Turn on GPS, or step near a window, and try again.";
-  }
-  if (body?.code === "OUTSIDE_CLINIC_AREA") {
-    return body.message || "Attendance can only be marked at the clinic.";
-  }
-  if (body?.code === "CLINIC_LOCATION_NOT_CONFIGURED") {
-    return "Attendance is not set up yet. Ask the owner to set the clinic location.";
-  }
-  if (body?.code === "OUTSIDE_CLINIC_NETWORK") {
-    return "Attendance can only be marked on the clinic's WiFi. Connect to it and try again.";
-  }
-  if (body?.code === "CLINIC_IP_NOT_CONFIGURED") {
-    return "Attendance is not set up yet. Ask the owner to set the clinic network.";
-  }
-  if (body?.code === "NOT_ENROLLED") {
-    return "Your authenticator is not set up yet. Ask the owner to set it up for you.";
-  }
-  if (body?.code === "ALREADY_COMPLETE") {
+  if (body?.code === "ALREADY_COMPLETE")
     return "You have already checked in and out today.";
-  }
+  if (body?.code === "TOO_MANY_ATTEMPTS")
+    return body.message || "Too many attempts. Please try again later.";
   if (status === 401 && !body?.code)
     return "Your session has expired. Please sign in again.";
   return body?.message || "Something went wrong. Please try again.";
@@ -987,34 +924,6 @@ function Card({ children, tabs }) {
         {tabs}
         {children}
       </div>
-    </div>
-  );
-}
-
-function RoleTabs({ role, onChange }) {
-  return (
-    <div
-      className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1.5"
-      role="tablist"
-    >
-      {[
-        ["employee", "Employee"],
-        ["patient", "Patient"],
-      ].map(([key, label]) => (
-        <button
-          key={key}
-          role="tab"
-          aria-selected={role === key}
-          onClick={() => role !== key && onChange(key)}
-          className={`rounded-xl py-2.5 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4aa8] ${
-            role === key
-              ? "bg-white text-[#1f4aa8] shadow"
-              : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -1097,11 +1006,14 @@ function useCodeFeedback() {
 /* ---------------- EMPLOYEE (not signed in): ID + code, one screen ---------------- */
 function EmployeeForm({ onPunched }) {
   const [id, setId] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [maskedMobile, setMaskedMobile] = useState("");
+  const [otpAction, setOtpAction] = useState("in");
   const f = useCodeFeedback();
   const cleanId = id.trim().toUpperCase();
 
-  const submit = async (code) => {
-    if (!cleanId) {
+  const sendOtp = async () => {
+    if (!cleanId || f.busy) {
       f.fail("Enter your Employee ID first.");
       return;
     }
@@ -1110,19 +1022,34 @@ function EmployeeForm({ onPunched }) {
     try {
       const { ok, status, body } = await request(
         "POST",
-        "/api/attendance/punch",
-        {
-          employeeId: cleanId,
-          code,
-        },
+        "/api/attendance/punch/request-otp",
+        { employeeId: cleanId },
       );
-      if (ok) {
-        onPunched(body);
-        return;
-      }
-      f.fail(readError(status, body));
-    } catch {
-      f.fail("Could not reach the server.");
+      if (!ok) throw new Error(readError(status, body));
+      setOtpSent(true);
+      setMaskedMobile(body.maskedMobile || "your registered mobile number");
+      setOtpAction(body.action || "in");
+    } catch (error) {
+      f.setError(error.message || "Could not send SMS OTP.");
+    } finally {
+      f.setBusy(false);
+    }
+  };
+
+  const verifyOtp = async (code) => {
+    if (!cleanId || f.busy) return;
+    f.setBusy(true);
+    f.setError("");
+    try {
+      const { ok, status, body } = await request(
+        "POST",
+        "/api/attendance/punch/verify-otp",
+        { employeeId: cleanId, code },
+      );
+      if (!ok) throw new Error(readError(status, body));
+      onPunched(body);
+    } catch (error) {
+      f.fail(error.message || "Could not verify SMS OTP.");
     } finally {
       f.setBusy(false);
     }
@@ -1139,29 +1066,67 @@ function EmployeeForm({ onPunched }) {
       <input
         id="eid"
         value={id}
-        onChange={(e) => setId(e.target.value.toUpperCase())}
+        onChange={(e) => {
+          setId(e.target.value.toUpperCase());
+          setOtpSent(false);
+          f.setError("");
+        }}
         placeholder="e.g. MR-EMP-0012"
         autoFocus
         autoComplete="off"
+        disabled={otpSent}
         className={inputClass}
       />
 
-      <p className="mb-2 mt-5 text-sm font-semibold text-slate-500">
-        6-digit code from your authenticator app
-      </p>
-      <CodeBoxes
-        onComplete={submit}
-        busy={f.busy}
-        shake={f.shake}
-        resetKey={f.resetKey}
-      />
+      {!otpSent ? (
+        <button
+          type="button"
+          onClick={sendOtp}
+          disabled={f.busy || !cleanId}
+          className={`${primaryButton} mt-5`}
+        >
+          {f.busy ? "Sending OTP..." : "Send SMS OTP"}
+        </button>
+      ) : (
+        <>
+          <p className="mb-2 mt-5 text-sm font-semibold text-slate-500">
+            Enter the 6-digit OTP sent to {maskedMobile} for{" "}
+            {otpAction === "in" ? "check-in" : "check-out"}.
+          </p>
+          <CodeBoxes
+            onComplete={verifyOtp}
+            busy={f.busy}
+            shake={f.shake}
+            resetKey={f.resetKey}
+          />
+          <button
+            type="button"
+            onClick={sendOtp}
+            disabled={f.busy}
+            className={`${quietButton} mt-3`}
+          >
+            {f.busy ? "Please wait..." : "Resend OTP"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOtpSent(false);
+              setMaskedMobile("");
+              f.setError("");
+            }}
+            className="mt-2 w-full text-sm font-semibold text-slate-500 hover:text-slate-700"
+          >
+            Change Employee ID
+          </button>
+        </>
+      )}
+
       <p role="alert" className="mt-2 min-h-[20px] text-sm text-red-600">
         {f.error}
       </p>
-
       <p className="mt-3 rounded-2xl bg-slate-100 px-4 py-3 text-xs text-slate-500">
-        First code of the day checks you in. Second code checks you out. No
-        authenticator yet? Ask the owner to set it up for you.
+        A fresh SMS OTP is required for every check-in and check-out. The code
+        is sent to the mobile number registered with the clinic.
       </p>
     </>
   );
@@ -1171,32 +1136,54 @@ function EmployeeForm({ onPunched }) {
 function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [maskedMobile, setMaskedMobile] = useState("");
+  const [otpAction, setOtpAction] = useState("in");
+  const [resetKey, setResetKey] = useState(0);
 
   const checkedIn = !!me.today?.inTime;
   const checkedOut = !!me.today?.outTime;
 
-  const submit = async () => {
+  const sendOtp = async () => {
     if (busy || checkedOut) return;
-
     setBusy(true);
     setError("");
+    try {
+      const { ok, status, body } = await request(
+        "POST",
+        "/api/attendance/otp/request",
+        {},
+        readToken(),
+      );
+      if (!ok) throw new Error(readError(status, body));
+      setOtpSent(true);
+      setMaskedMobile(body.maskedMobile || "your registered mobile number");
+      setOtpAction(body.action || (checkedIn ? "out" : "in"));
+      setResetKey((value) => value + 1);
+    } catch (e) {
+      setError(e.message || "Could not send SMS OTP.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
+  const verifyOtp = async (code) => {
+    if (busy || checkedOut) return;
+    setBusy(true);
+    setError("");
     try {
       const { ok, status, body } = await request(
         "POST",
         "/api/attendance/selfCheckIn",
-        null,
+        { code },
         readToken(),
       );
-
-      if (ok) {
-        onPunched(body);
-        return;
-      }
-
-      setError(readError(status, body));
-    } catch {
-      setError("Could not reach the server.");
+      if (!ok) throw new Error(readError(status, body));
+      setOtpSent(false);
+      onPunched(body);
+    } catch (e) {
+      setError(e.message || "Could not verify SMS OTP.");
+      setResetKey((value) => value + 1);
     } finally {
       setBusy(false);
     }
@@ -1207,14 +1194,12 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
       <h2 className="text-2xl font-extrabold text-slate-900">
         Hello, {me.name.split(" ")[0]}
       </h2>
-
       {checkedOut ? (
         <>
           <div className="mt-4 rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-200">
             <p className="text-sm font-semibold text-emerald-700">
               Attendance completed for today
             </p>
-
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-white px-3 py-3">
                 <p className="text-xs font-semibold text-slate-500">Check-in</p>
@@ -1222,7 +1207,6 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
                   {fmtTime(me.today.inTime)}
                 </p>
               </div>
-
               <div className="rounded-xl bg-white px-3 py-3">
                 <p className="text-xs font-semibold text-slate-500">
                   Check-out
@@ -1232,7 +1216,6 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
                 </p>
               </div>
             </div>
-
             {me.today.workedMinutes !== null &&
               me.today.workedMinutes !== undefined && (
                 <div className="mt-3 rounded-xl bg-white px-3 py-3 text-center">
@@ -1245,45 +1228,61 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
                 </div>
               )}
           </div>
-
           <p className="mt-4 text-center text-sm text-slate-500">
             You have completed your attendance for today.
           </p>
         </>
-      ) : !checkedIn ? (
-        <>
-          <p className="mb-5 mt-1 text-slate-500">Ready to start your day?</p>
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            className={primaryButton}
-          >
-            {busy ? "Checking in..." : "Check In"}
-          </button>
-        </>
       ) : (
         <>
-          <div className="mb-5 mt-1 rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-200">
-            <p className="text-sm font-semibold text-emerald-700">Checked in</p>
-
-            <p className="mt-1 text-lg font-extrabold text-emerald-900">
-              {fmtTime(me.today.inTime)}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            className={primaryButton}
-          >
-            {busy ? "Checking out..." : "Check Out"}
-          </button>
+          {checkedIn ? (
+            <div className="mb-5 mt-1 rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-200">
+              <p className="text-sm font-semibold text-emerald-700">
+                Checked in
+              </p>
+              <p className="mt-1 text-lg font-extrabold text-emerald-900">
+                {fmtTime(me.today.inTime)}
+              </p>
+            </div>
+          ) : (
+            <p className="mb-5 mt-1 text-slate-500">Ready to start your day?</p>
+          )}
+          {!otpSent ? (
+            <button
+              type="button"
+              onClick={sendOtp}
+              disabled={busy}
+              className={primaryButton}
+            >
+              {busy
+                ? "Sending OTP..."
+                : checkedIn
+                  ? "Send OTP for Check Out"
+                  : "Send OTP for Check In"}
+            </button>
+          ) : (
+            <>
+              <p className="mb-2 text-sm font-semibold text-slate-500">
+                Enter the 6-digit OTP sent to {maskedMobile} for{" "}
+                {otpAction === "in" ? "check-in" : "check-out"}.
+              </p>
+              <CodeBoxes
+                onComplete={verifyOtp}
+                busy={busy}
+                shake={false}
+                resetKey={resetKey}
+              />
+              <button
+                type="button"
+                onClick={sendOtp}
+                disabled={busy}
+                className={`${quietButton} mt-3`}
+              >
+                {busy ? "Please wait..." : "Resend OTP"}
+              </button>
+            </>
+          )}
         </>
       )}
-
       {error && (
         <p
           role="alert"
@@ -1292,7 +1291,6 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
           {error}
         </p>
       )}
-
       <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3">
         {onPunchOther && (
           <button
@@ -1303,7 +1301,6 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
             Punch for another employee (Enter ID)
           </button>
         )}
-
         <button type="button" onClick={onLogout} className={quietButton}>
           Log out
         </button>
@@ -1313,292 +1310,7 @@ function SignedInForm({ me, onPunched, onLogout, onPunchOther }) {
 }
 
 /* ---------------- Authenticator QR for the signed-in person ---------------- */
-function SetupOwn({ token, onDone, onCancel }) {
-  const [enrolment, setEnrolment] = useState(null);
-  const f = useCodeFeedback();
-  const started = useRef(false);
-
-  const start = useCallback(async () => {
-    f.setError("");
-    try {
-      const { ok, status, body } = await request(
-        "POST",
-        "/api/attendance/totp/enroll",
-        { reset: true },
-        token,
-      );
-      if (!ok) throw new Error(readError(status, body));
-      setEnrolment(body);
-    } catch (e) {
-      f.setError(e.message);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  useEffect(() => {
-    // One request only: each call issues a new secret, and the QR must match the last one.
-    if (started.current) return;
-    started.current = true;
-    start();
-  }, [start]);
-
-  const confirm = async (code) => {
-    f.setBusy(true);
-    f.setError("");
-    try {
-      const { ok, status, body } = await request(
-        "POST",
-        "/api/attendance/totp/confirm",
-        { code },
-        token,
-      );
-      if (!ok) throw new Error(readError(status, body));
-      onDone();
-    } catch (e) {
-      f.fail(e.message);
-    } finally {
-      f.setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <h2 className="text-2xl font-extrabold text-slate-900">
-        Set up your phone
-      </h2>
-      <p className="mb-4 mt-1 text-sm text-slate-500">
-        Scan this with Google or Microsoft Authenticator, then type the code it
-        shows.
-      </p>
-
-      {enrolment ? (
-        <>
-          <div className="grid place-items-center rounded-2xl border border-slate-200 p-4">
-            <img
-              src={enrolment.qrDataUrl}
-              alt="Authenticator QR code"
-              className="h-48 w-48"
-            />
-          </div>
-          <p className="mt-3 break-all rounded-xl bg-slate-100 px-3 py-2 text-center font-mono text-xs text-slate-600">
-            {enrolment.manualKey}
-          </p>
-          <p className="mb-2 mt-4 text-sm font-semibold text-slate-500">
-            Code from your app
-          </p>
-          <CodeBoxes
-            onComplete={confirm}
-            busy={f.busy}
-            shake={f.shake}
-            resetKey={f.resetKey}
-          />
-        </>
-      ) : (
-        !f.error && (
-          <p className="py-10 text-center text-slate-400">
-            Preparing your QR code…
-          </p>
-        )
-      )}
-
-      <p role="alert" className="mt-2 min-h-[20px] text-sm text-red-600">
-        {f.error}
-      </p>
-      <button onClick={onCancel} className={`${quietButton} mt-2`}>
-        Cancel
-      </button>
-    </>
-  );
-}
-
 /* ---------------- PATIENT: Patient ID OR registered mobile ---------------- */
-function PatientForm({ onPunched, onSwitchToEmployee }) {
-  const [lookupBy, setLookupBy] = useState("patientId");
-  const [id, setId] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [visitType, setVisitType] = useState("Clinic");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const cleanId = id.trim().toUpperCase();
-  const digits = mobile.replace(/\D/g, "");
-  const hasValidValue =
-    lookupBy === "patientId" ? Boolean(cleanId) : digits.length === 10;
-
-  const submit = async () => {
-    if (!hasValidValue || busy) return;
-
-    setBusy(true);
-    setError("");
-
-    // Send exactly one identifier. The backend endpoint must support
-    // looking up a patient by either patientId OR contactNumber.
-    const payload =
-      lookupBy === "patientId"
-        ? { patientId: cleanId, visitType }
-        : { contactNumber: digits, visitType };
-
-    try {
-      const { ok, status, body } = await request(
-        "POST",
-        "/api/attendance/patient/punch",
-        payload,
-      );
-
-      if (!ok) {
-        setError(readError(status, body));
-        return;
-      }
-
-      onPunched(body);
-    } catch {
-      setError("Could not reach the server.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <p className="mb-3 text-sm font-semibold text-slate-500">
-        Where is today's session?
-      </p>
-
-      <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
-        {["Clinic", "Home Care"].map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setVisitType(option)}
-            aria-pressed={visitType === option}
-            className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
-              visitType === option
-                ? "bg-white text-[#1f4aa8] shadow"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-
-      <p className="mb-3 text-sm font-semibold text-slate-500">
-        Choose one way to identify yourself
-      </p>
-
-      <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            setLookupBy("patientId");
-            setError("");
-          }}
-          aria-pressed={lookupBy === "patientId"}
-          className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
-            lookupBy === "patientId"
-              ? "bg-white text-[#1f4aa8] shadow"
-              : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          Patient ID
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setLookupBy("mobile");
-            setError("");
-          }}
-          aria-pressed={lookupBy === "mobile"}
-          className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
-            lookupBy === "mobile"
-              ? "bg-white text-[#1f4aa8] shadow"
-              : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          Mobile number
-        </button>
-      </div>
-
-      {lookupBy === "patientId" ? (
-        <>
-          <label
-            className="mb-2 block text-sm font-semibold text-slate-500"
-            htmlFor="pid"
-          >
-            Patient ID
-          </label>
-          <input
-            id="pid"
-            value={id}
-            onChange={(e) => setId(e.target.value.toUpperCase())}
-            onKeyDown={(e) => e.key === "Enter" && cleanId && submit()}
-            placeholder="e.g. PT-0042"
-            autoFocus
-            autoComplete="off"
-            className={inputClass}
-          />
-        </>
-      ) : (
-        <>
-          <label
-            className="mb-2 block text-sm font-semibold text-slate-500"
-            htmlFor="pmob"
-          >
-            Registered mobile number
-          </label>
-          <input
-            id="pmob"
-            value={mobile}
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={10}
-            onChange={(e) =>
-              setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))
-            }
-            onKeyDown={(e) =>
-              e.key === "Enter" && digits.length === 10 && submit()
-            }
-            placeholder="10-digit number"
-            className={inputClass}
-          />
-        </>
-      )}
-
-      <p role="alert" className="mt-2 min-h-[20px] text-sm text-red-600">
-        {error}
-      </p>
-      {error &&
-        error.toLowerCase().includes("employee") &&
-        onSwitchToEmployee && (
-          <div className="mb-2">
-            <button
-              type="button"
-              onClick={onSwitchToEmployee}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1f4aa8] bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition"
-            >
-              Switch to Employee Attendance →
-            </button>
-          </div>
-        )}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={busy || !hasValidValue}
-        className={primaryButton}
-      >
-        {busy ? "Checking…" : "Check in / out"}
-      </button>
-
-      <p className="mt-3 rounded-2xl bg-slate-100 px-4 py-3 text-xs text-slate-500">
-        Enter either your Patient ID or the mobile number registered with the
-        clinic. You do not need both. First time today starts your session;
-        second time ends it.
-      </p>
-    </>
-  );
-}
-
 /* ---------------- the one result screen ---------------- */
 function ResultCard({ result, secondsLeft, onOpenDashboard, onDone }) {
   const out = result.action === "out";
@@ -1685,7 +1397,6 @@ export default function AttendancePortal() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [role, setRole] = useState("employee");
   const [me, setMe] = useState(null); // signed in: { name, code, totpEnabled, today }
   const [view, setView] = useState("punch"); // punch | setup
   const [result, setResult] = useState(null);
@@ -1859,22 +1570,6 @@ export default function AttendancePortal() {
   const onSignedInPunched = (body) =>
     showEmployeeResult(body, me.name, me.code);
 
-  const onPatientPunched = (body) => {
-    setNotice("");
-    setResult({
-      kind: "patient",
-      action: body.action,
-      name: body.patient.name,
-      sub: body.patient.patientId,
-      data: body.data,
-      stats: body.stats,
-      resetAfter:
-        body.action === "in"
-          ? CHECK_IN_RESULT_SECONDS
-          : CHECK_OUT_RESULT_SECONDS,
-    });
-  };
-
   if (booting) {
     return (
       <>
@@ -1894,30 +1589,6 @@ export default function AttendancePortal() {
         secondsLeft={secondsLeft}
         onOpenDashboard={() => navigate("/")}
         onDone={finish}
-      />
-    );
-  } else if (role === "patient") {
-    body = (
-      <PatientForm
-        onPunched={onPatientPunched}
-        onSwitchToEmployee={() => {
-          setRole("employee");
-          setView("otherEmployee");
-        }}
-      />
-    );
-  } else if (me && view === "setup") {
-    body = (
-      <SetupOwn
-        token={readToken()}
-        onDone={() => {
-          setView("punch");
-          setNotice(
-            "Authenticator ready. Enter the current code to start your day.",
-          );
-          loadMe();
-        }}
-        onCancel={() => setView("punch")}
       />
     );
   } else if (view === "otherEmployee") {
@@ -1953,24 +1624,10 @@ export default function AttendancePortal() {
     body = <EmployeeForm onPunched={onEmployeePunched} />;
   }
 
-  const showTabs = !result && !(me && view === "setup");
-
   return (
     <>
       <Styles />
-      <Card
-        tabs={
-          showTabs ? (
-            <RoleTabs
-              role={role}
-              onChange={(r) => {
-                setRole(r);
-                setNotice("");
-              }}
-            />
-          ) : null
-        }
-      >
+      <Card>
         {notice && !result && (
           <p className="mb-4 rounded-2xl bg-sky-50 px-4 py-3 text-sm font-medium text-sky-800 ring-1 ring-sky-200">
             {notice}

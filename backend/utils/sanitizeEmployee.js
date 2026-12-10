@@ -7,7 +7,10 @@
 const sanitizeEmployee = (employee) => {
   if (!employee) return employee;
 
-  const plain = typeof employee.toObject === "function" ? employee.toObject() : { ...employee };
+  const plain =
+    typeof employee.toObject === "function"
+      ? employee.toObject()
+      : { ...employee };
 
   if (plain.personalDetails) {
     delete plain.personalDetails.password;
@@ -18,6 +21,7 @@ const sanitizeEmployee = (employee) => {
       enrolledAt: plain.totp.enrolledAt,
     };
   }
+  delete plain.smsAttendanceOtp;
 
   return plain;
 };

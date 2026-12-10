@@ -576,7 +576,7 @@
 //                       <th className="px-4 py-3 font-semibold">In</th>
 //                       <th className="px-4 py-3 font-semibold">Out</th>
 //                       <th className="px-4 py-3 font-semibold">Status</th>
-//                       <th className="px-4 py-3 font-semibold">Authenticator</th>
+//                       <th className="px-4 py-3 font-semibold">Registered mobile</th>
 //                     </>
 //                   ) : (
 //                     <>
@@ -816,9 +816,6 @@
 //     </div>
 //   );
 // }
-
-
-
 
 // import { useCallback, useEffect, useMemo, useState } from "react";
 // import jsPDF from "jspdf";
@@ -1448,7 +1445,7 @@
 //             >
 //               Send on WhatsApp
 //             </button>
-//           </div>} 
+//           </div>}
 //         </div>
 
 //         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1726,8 +1723,6 @@
 //   );
 // }
 
-
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import jsPDF from "jspdf";
 
@@ -1797,22 +1792,20 @@ export default function AttendancePage() {
   const [search, setSearch] = useState("");
   const [savingId, setSavingId] = useState(null);
   const [rowBusy, setRowBusy] = useState(null);
-  // Authenticator setup dialog: { row, qrDataUrl, manualKey, error, busy }
-  const [setup, setSetup] = useState(null);
-  const [setupCode, setSetupCode] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    const url = tab === "staff"
-      ? (mode === "day"
+    const url =
+      tab === "staff"
+        ? mode === "day"
           ? `${API}/api/attendance/day?date=${date}`
-          : `${API}/api/attendance/month?month=${month}`)
-      : (mode === "day"
+          : `${API}/api/attendance/month?month=${month}`
+        : mode === "day"
           ? `${API}/api/attendance/patients/day?date=${date}`
           : mode === "month"
             ? `${API}/api/attendance/patients/month?month=${month}`
-            : `${API}/api/attendance/patients/year?year=${year}`);
+            : `${API}/api/attendance/patients/year?year=${year}`;
 
     try {
       const res = await fetch(url, { headers: authHeaders() });
@@ -1910,86 +1903,41 @@ export default function AttendancePage() {
     }
   };
 
-  // The owner sets an employee's authenticator up: the QR shows here and the
-  // employee scans it with their own phone.
-  const startSetup = async (row) => {
-    if (
-      row.authenticator &&
-      !window.confirm(
-        `${row.name} already has an authenticator. Setting it up again stops their current phone from working. Continue?`,
-      )
-    ) {
-      return;
-    }
-    setError("");
-    setSetupCode("");
-    setSetup({ row, busy: true });
-    try {
-      const res = await fetch(`${API}/api/attendance/totp/enroll-for`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ employeeId: row.employeeId, reset: !!row.authenticator }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSetup(null);
-        setError(body.message || "Could not start setup.");
-        return;
-      }
-      setSetup({ row, qrDataUrl: body.qrDataUrl, manualKey: body.manualKey });
-    } catch {
-      setSetup(null);
-      setError("Could not reach the server.");
-    }
-  };
-
-  const confirmSetup = async () => {
-    setSetup((s) => ({ ...s, busy: true, error: "" }));
-    try {
-      const res = await fetch(`${API}/api/attendance/totp/confirm-for`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ employeeId: setup.row.employeeId, code: setupCode }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSetup((s) => ({ ...s, busy: false, error: body.message || "Could not confirm." }));
-        return;
-      }
-      setNotice(`${setup.row.name} can now check in with their Employee ID and code.`);
-      setSetup(null);
-      await load();
-    } catch {
-      setSetup((s) => ({ ...s, busy: false, error: "Could not reach the server." }));
-    }
-  };
-
-  const rows = tab === "staff"
-    ? (mode === "day" ? roster : monthly)
-    : (mode === "day" ? patientRoster : patientMonthly);
+  const rows =
+    tab === "staff"
+      ? mode === "day"
+        ? roster
+        : monthly
+      : mode === "day"
+        ? patientRoster
+        : patientMonthly;
 
   // Patient tab displays only patients with Present attendance in the selected period.
-  const visibleRows = tab === "patient"
-    ? rows.filter((patient) =>
-        mode === "day"
-          ? patient.status === "Present"
-          : (patient.present || 0) > 0
-      )
-    : rows;
+  const visibleRows =
+    tab === "patient"
+      ? rows.filter((patient) =>
+          mode === "day"
+            ? patient.status === "Present"
+            : (patient.present || 0) > 0,
+        )
+      : rows;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return visibleRows;
     return visibleRows.filter(
       (r) =>
-        (r.name || "").toLowerCase().includes(q) || (r.code || "").toLowerCase().includes(q) || (r.contactNumber || "").toLowerCase().includes(q),
+        (r.name || "").toLowerCase().includes(q) ||
+        (r.code || "").toLowerCase().includes(q) ||
+        (r.contactNumber || "").toLowerCase().includes(q),
     );
   }, [visibleRows, search]);
 
   const totals = useMemo(() => {
     if (tab === "staff") {
       if (mode === "day") {
-        const count = (status) => roster.filter((r) => r.status === status).length;
+        const count = (status) =>
+          roster.filter((r) => r.status === status).length;
         return {
           present: count("Present"),
           absent: count("Absent"),
@@ -2225,22 +2173,26 @@ export default function AttendancePage() {
     doc.setFontSize(14);
     doc.text("Movement Rehab - Patient Attendance", 14, 18);
     doc.setFontSize(10);
-    const period = reportMode === "day"
-      ? prettyDate(date)
-      : reportMode === "month"
-        ? prettyMonth(month)
-        : `Year ${year}`;
+    const period =
+      reportMode === "day"
+        ? prettyDate(date)
+        : reportMode === "month"
+          ? prettyMonth(month)
+          : `Year ${year}`;
     doc.text(period, 14, 26);
 
-    const present = reportMode === "day"
-      ? patients.filter((p) => p.status === "Present").length
-      : patients.reduce((sum, p) => sum + (p.present || 0), 0);
-    const absent = reportMode === "day"
-      ? patients.filter((p) => p.status === "Absent").length
-      : patients.reduce((sum, p) => sum + (p.absent || 0), 0);
-    const leave = reportMode === "day"
-      ? patients.filter((p) => p.status === "Leave").length
-      : patients.reduce((sum, p) => sum + (p.leave || 0), 0);
+    const present =
+      reportMode === "day"
+        ? patients.filter((p) => p.status === "Present").length
+        : patients.reduce((sum, p) => sum + (p.present || 0), 0);
+    const absent =
+      reportMode === "day"
+        ? patients.filter((p) => p.status === "Absent").length
+        : patients.reduce((sum, p) => sum + (p.absent || 0), 0);
+    const leave =
+      reportMode === "day"
+        ? patients.filter((p) => p.status === "Leave").length
+        : patients.reduce((sum, p) => sum + (p.leave || 0), 0);
 
     doc.text(`Present ${present}   Absent ${absent}   Leave ${leave}`, 14, 33);
     let y = 44;
@@ -2254,7 +2206,10 @@ export default function AttendancePage() {
       doc.line(14, y, 196, y);
       y += 7;
       patients.forEach((p) => {
-        if (y > 280) { doc.addPage(); y = 20; }
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
         doc.text(String(p.name || "-").slice(0, 30), 14, y);
         doc.text(String(p.code || p.patientCode || "-").slice(0, 20), 83, y);
         doc.text(String(p.contactNumber || "-").slice(0, 18), 125, y);
@@ -2262,14 +2217,17 @@ export default function AttendancePage() {
         y += 7;
       });
     } else {
-      ["Patient", "Patient ID", "Present", "Absent", "Leave", "Total"].forEach((h, i) =>
-        doc.text(h, [14, 78, 119, 139, 159, 180][i], y),
+      ["Patient", "Patient ID", "Present", "Absent", "Leave", "Total"].forEach(
+        (h, i) => doc.text(h, [14, 78, 119, 139, 159, 180][i], y),
       );
       y += 4;
       doc.line(14, y, 196, y);
       y += 7;
       patients.forEach((p) => {
-        if (y > 280) { doc.addPage(); y = 20; }
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
         doc.text(String(p.name || "-").slice(0, 27), 14, y);
         doc.text(String(p.code || p.patientCode || "-").slice(0, 18), 78, y);
         doc.text(String(p.present || 0), 119, y);
@@ -2293,24 +2251,46 @@ export default function AttendancePage() {
     doc.setFontSize(11);
     doc.text(String(patient.name || "Patient"), 14, 27);
     doc.setFontSize(9);
-    doc.text(`Patient ID: ${patient.code || patient.patientCode || "-"}`, 14, 34);
+    doc.text(
+      `Patient ID: ${patient.code || patient.patientCode || "-"}`,
+      14,
+      34,
+    );
     doc.text(`Contact: ${patient.contactNumber || "-"}`, 14, 40);
-    doc.text(mode === "year" ? `Year ${year}` : prettyMonth(mode === "day" ? date.slice(0, 7) : month), 14, 46);
-    doc.text(`Present ${patient.present || 0}   Absent ${patient.absent || 0}   Leave ${patient.leave || 0}`, 14, 53);
+    doc.text(
+      mode === "year"
+        ? `Year ${year}`
+        : prettyMonth(mode === "day" ? date.slice(0, 7) : month),
+      14,
+      46,
+    );
+    doc.text(
+      `Present ${patient.present || 0}   Absent ${patient.absent || 0}   Leave ${patient.leave || 0}`,
+      14,
+      53,
+    );
     let y = 65;
     doc.text("Date", 14, y);
     doc.text("Status", 75, y);
     y += 5;
     doc.line(14, y, 196, y);
     y += 7;
-    Object.keys(patient.days || {}).sort().forEach((day) => {
-      if (y > 280) { doc.addPage(); y = 20; }
-      doc.text(prettyDate(day), 14, y);
-      doc.text(String(patient.days[day]?.status || "-"), 75, y);
-      y += 7;
-    });
-    const periodKey = mode === "year" ? year : mode === "day" ? date.slice(0, 7) : month;
-    doc.save(`Patient-${String(patient.name || "Report").replace(/[^a-z0-9]+/gi, "_")}-${periodKey}.pdf`);
+    Object.keys(patient.days || {})
+      .sort()
+      .forEach((day) => {
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.text(prettyDate(day), 14, y);
+        doc.text(String(patient.days[day]?.status || "-"), 75, y);
+        y += 7;
+      });
+    const periodKey =
+      mode === "year" ? year : mode === "day" ? date.slice(0, 7) : month;
+    doc.save(
+      `Patient-${String(patient.name || "Report").replace(/[^a-z0-9]+/gi, "_")}-${periodKey}.pdf`,
+    );
   };
 
   const downloadPdf = () => buildPdf().save(fileName);
@@ -2338,8 +2318,14 @@ export default function AttendancePage() {
     }
 
     buildPdf().save(fileName);
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener");
-    setNotice("PDF downloaded and WhatsApp opened - attach the file in the chat.");
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener",
+    );
+    setNotice(
+      "PDF downloaded and WhatsApp opened - attach the file in the chat.",
+    );
   };
 
   const copyMessage = async () => {
@@ -2358,9 +2344,13 @@ export default function AttendancePage() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{tab === "staff" ? "Staff attendance" : "Patient attendance"}</h1>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {tab === "staff" ? "Staff attendance" : "Patient attendance"}
+            </h1>
             <p className="mt-1 text-sm text-slate-500">
-              {tab === "staff" ? "Check-ins appear here automatically. Mark only the staff who did not punch." : "View patient attendance and mark each patient as present, absent or on leave."}
+              {tab === "staff"
+                ? "Check-ins appear here automatically. Mark only the staff who did not punch."
+                : "View patient attendance and mark each patient as present, absent or on leave."}
             </p>
           </div>
 
@@ -2373,9 +2363,15 @@ export default function AttendancePage() {
                 <button
                   key={value}
                   type="button"
-                  onClick={() => { setTab(value); setMode("day"); setSearch(""); }}
+                  onClick={() => {
+                    setTab(value);
+                    setMode("day");
+                    setSearch("");
+                  }}
                   className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
-                    tab === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                    tab === value
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
                   }`}
                 >
                   {label}
@@ -2388,19 +2384,19 @@ export default function AttendancePage() {
                 ["month", "Month"],
                 ...(tab === "patient" ? [["year", "Year"]] : []),
               ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setMode(value)}
-                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
-                  mode === value
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setMode(value)}
+                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
+                    mode === value
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -2454,45 +2450,56 @@ export default function AttendancePage() {
             </div>
           )}
 
-          {tab === "staff" && <div className="ml-auto flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={copyMessage}
-              disabled={!filtered.length}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"
-            >
-              Copy summary
-            </button>
-            <button
-              type="button"
-              onClick={downloadPdf}
-              disabled={!filtered.length}
-              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              Download PDF
-            </button>
-            <button
-              type="button"
-              onClick={shareWhatsApp}
-              disabled={!filtered.length}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              Send on WhatsApp
-            </button>
-          </div>} 
+          {tab === "staff" && (
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={copyMessage}
+                disabled={!filtered.length}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Copy summary
+              </button>
+              <button
+                type="button"
+                onClick={downloadPdf}
+                disabled={!filtered.length}
+                className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                Download PDF
+              </button>
+              <button
+                type="button"
+                onClick={shareWhatsApp}
+                disabled={!filtered.length}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                Send on WhatsApp
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className={`mb-5 grid gap-3 ${tab === "patient" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"}`}>
+        <div
+          className={`mb-5 grid gap-3 ${tab === "patient" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"}`}
+        >
           {(tab === "patient"
             ? [["Present patients", filtered.length, "text-emerald-700"]]
             : [
                 ["Present", totals.present, "text-emerald-700"],
                 ["Absent", totals.absent, "text-rose-700"],
                 ["Leave", totals.leave, "text-amber-700"],
-                [mode === "day" ? "Not marked" : "Late", totals.fourth, "text-slate-500"],
+                [
+                  mode === "day" ? "Not marked" : "Late",
+                  totals.fourth,
+                  "text-slate-500",
+                ],
               ]
           ).map(([label, value, tone]) => (
-            <div key={label} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <div
+              key={label}
+              className="rounded-2xl border border-slate-200 bg-white px-4 py-3"
+            >
               <p className={`text-2xl font-bold ${tone}`}>{value}</p>
               <p className="text-xs text-slate-500">{label}</p>
             </div>
@@ -2515,13 +2522,17 @@ export default function AttendancePage() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">{tab === "staff" ? "Staff" : "Patient"}</th>
+                  <th className="px-4 py-3 font-semibold">
+                    {tab === "staff" ? "Staff" : "Patient"}
+                  </th>
                   {tab === "patient" ? (
                     <>
                       {mode === "day" ? (
                         <th className="px-4 py-3 font-semibold">Contact</th>
                       ) : (
-                        <th className="px-4 py-3 font-semibold">Present days</th>
+                        <th className="px-4 py-3 font-semibold">
+                          Present days
+                        </th>
                       )}
                       <th className="px-4 py-3 font-semibold">Status</th>
                     </>
@@ -2530,7 +2541,9 @@ export default function AttendancePage() {
                       <th className="px-4 py-3 font-semibold">In</th>
                       <th className="px-4 py-3 font-semibold">Out</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Authenticator</th>
+                      <th className="px-4 py-3 font-semibold">
+                        Registered mobile
+                      </th>
                     </>
                   ) : (
                     <>
@@ -2546,7 +2559,10 @@ export default function AttendancePage() {
               <tbody className="divide-y divide-slate-100">
                 {loading && (
                   <tr>
-                    <td colSpan={tab === "patient" ? 4 : 7} className="px-4 py-10 text-center text-slate-400">
+                    <td
+                      colSpan={tab === "patient" ? 4 : 7}
+                      className="px-4 py-10 text-center text-slate-400"
+                    >
                       Loading...
                     </td>
                   </tr>
@@ -2554,19 +2570,28 @@ export default function AttendancePage() {
 
                 {!loading && !filtered.length && (
                   <tr>
-                    <td colSpan={tab === "patient" ? 4 : 7} className="px-4 py-10 text-center text-slate-400">
-                      {rows.length ? `No ${tab === "staff" ? "staff" : "patients"} match that search.` : `No ${tab === "staff" ? "staff" : "patients"} found.`}
+                    <td
+                      colSpan={tab === "patient" ? 4 : 7}
+                      className="px-4 py-10 text-center text-slate-400"
+                    >
+                      {rows.length
+                        ? `No ${tab === "staff" ? "staff" : "patients"} match that search.`
+                        : `No ${tab === "staff" ? "staff" : "patients"} found.`}
                     </td>
                   </tr>
                 )}
 
                 {!loading &&
                   filtered.map((row) => (
-                    <tr key={tab === "staff" ? row.employeeId : row.patientId} className="hover:bg-slate-50/60">
+                    <tr
+                      key={tab === "staff" ? row.employeeId : row.patientId}
+                      className="hover:bg-slate-50/60"
+                    >
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{row.name}</p>
                         <p className="text-xs text-slate-400">
-                          {[row.code, row.role].filter(Boolean).join(" · ") || "—"}
+                          {[row.code, row.role].filter(Boolean).join(" · ") ||
+                            "—"}
                         </p>
                         {tab === "staff" && !row.code && (
                           <p className="text-xs text-amber-600">
@@ -2578,9 +2603,13 @@ export default function AttendancePage() {
                       {tab === "patient" ? (
                         <>
                           {mode === "day" ? (
-                            <td className="px-4 py-3 text-slate-600">{row.contactNumber || "—"}</td>
+                            <td className="px-4 py-3 text-slate-600">
+                              {row.contactNumber || "—"}
+                            </td>
                           ) : (
-                            <td className="px-4 py-3 font-semibold text-emerald-700">{row.present || 0}</td>
+                            <td className="px-4 py-3 font-semibold text-emerald-700">
+                              {row.present || 0}
+                            </td>
                           )}
                           <td className="px-4 py-3">
                             <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
@@ -2590,22 +2619,46 @@ export default function AttendancePage() {
                         </>
                       ) : mode === "day" ? (
                         <>
-                          <td className="px-4 py-3 tabular-nums text-slate-700">{clockTime(row.inTime) || <span className="text-slate-300">—</span>}</td>
-                          <td className="px-4 py-3 tabular-nums text-slate-700">{clockTime(row.outTime) || <span className="text-slate-300">—</span>}</td>
+                          <td className="px-4 py-3 tabular-nums text-slate-700">
+                            {clockTime(row.inTime) || (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums text-slate-700">
+                            {clockTime(row.outTime) || (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
                           <td className="px-4 py-3">
                             {row.source === "self" ? (
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">Self check-in</span>
-                                {row.late && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">Late</span>}
-                                {worked(row.inTime, row.outTime) && <span className="text-xs text-slate-500">{worked(row.inTime, row.outTime)} worked</span>}
-                                {row.inTime && !row.outTime && <span className="text-xs text-slate-400">still in</span>}
+                                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">
+                                  Self check-in
+                                </span>
+                                {row.late && (
+                                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+                                    Late
+                                  </span>
+                                )}
+                                {worked(row.inTime, row.outTime) && (
+                                  <span className="text-xs text-slate-500">
+                                    {worked(row.inTime, row.outTime)} worked
+                                  </span>
+                                )}
+                                {row.inTime && !row.outTime && (
+                                  <span className="text-xs text-slate-400">
+                                    still in
+                                  </span>
+                                )}
                               </div>
                             ) : (
                               <div className="flex items-center gap-2">
                                 <select
                                   value={row.status || ""}
                                   disabled={savingId === row.employeeId}
-                                  onChange={(e) => e.target.value && mark(row, e.target.value)}
+                                  onChange={(e) =>
+                                    e.target.value && mark(row, e.target.value)
+                                  }
                                   className={`rounded-lg border px-2.5 py-1.5 text-sm font-medium ring-1 ring-inset focus:outline-none ${row.status ? STATUS_STYLES[row.status] : "border-slate-300 bg-white text-slate-500 ring-transparent"}`}
                                 >
                                   <option value="">Not marked</option>
@@ -2613,23 +2666,36 @@ export default function AttendancePage() {
                                   <option value="Absent">Absent</option>
                                   <option value="Leave">Leave</option>
                                 </select>
-                                {savingId === row.employeeId && <span className="text-xs text-slate-400">saving...</span>}
+                                {savingId === row.employeeId && (
+                                  <span className="text-xs text-slate-400">
+                                    saving...
+                                  </span>
+                                )}
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${row.authenticator ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-50 text-slate-500 ring-slate-200"}`}>{row.authenticator ? "Active" : "Not set up"}</span>
-                              <button type="button" onClick={() => startSetup(row)} className="text-xs font-semibold text-sky-700 hover:underline">{row.authenticator ? "Reset" : "Set up"}</button>
-                            </div>
+                          <td className="px-4 py-3 text-slate-600">
+                            {row.contactNumber || (
+                              <span className="text-rose-500">
+                                No mobile number
+                              </span>
+                            )}
                           </td>
                         </>
                       ) : (
                         <>
-                          <td className="px-4 py-3 tabular-nums font-semibold text-emerald-700">{row.present}</td>
-                          <td className="px-4 py-3 tabular-nums font-semibold text-rose-700">{row.absent}</td>
-                          <td className="px-4 py-3 tabular-nums font-semibold text-amber-700">{row.leave}</td>
-                          <td className="px-4 py-3 tabular-nums text-slate-500">{row.late}</td>
+                          <td className="px-4 py-3 tabular-nums font-semibold text-emerald-700">
+                            {row.present}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums font-semibold text-rose-700">
+                            {row.absent}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums font-semibold text-amber-700">
+                            {row.leave}
+                          </td>
+                          <td className="px-4 py-3 tabular-nums text-slate-500">
+                            {row.late}
+                          </td>
                         </>
                       )}
 
@@ -2657,33 +2723,35 @@ export default function AttendancePage() {
                               <path d="M5 21h14" />
                             </svg>
                           </button>
-                        ) : <button
-                          type="button"
-                          onClick={() => downloadStaffPdf(row)}
-                          disabled={rowBusy === row.employeeId}
-                          title={`Download ${row.name}'s month as PDF`}
-                          aria-label={`Download ${row.name}'s attendance for the month`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
-                        >
-                          {rowBusy === row.employeeId ? (
-                            <span className="text-xs">...</span>
-                          ) : (
-                            <svg
-                              className="h-[18px] w-[18px]"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <path d="M12 3v12" />
-                              <path d="m7 11 5 5 5-5" />
-                              <path d="M5 21h14" />
-                            </svg>
-                          )}
-                        </button>}
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => downloadStaffPdf(row)}
+                            disabled={rowBusy === row.employeeId}
+                            title={`Download ${row.name}'s month as PDF`}
+                            aria-label={`Download ${row.name}'s attendance for the month`}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+                          >
+                            {rowBusy === row.employeeId ? (
+                              <span className="text-xs">...</span>
+                            ) : (
+                              <svg
+                                className="h-[18px] w-[18px]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M12 3v12" />
+                                <path d="m7 11 5 5 5-5" />
+                                <path d="M5 21h14" />
+                              </svg>
+                            )}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -2692,65 +2760,11 @@ export default function AttendancePage() {
           </div>
         </div>
 
-        {tab === "staff" && <p className="mt-4 text-xs text-slate-400">
-          For one person&apos;s full month, open them from the Staff list - their page has
-          its own attendance calendar, PDF and WhatsApp share.
-        </p>}
-
-        {setup && (
-          <div
-            className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Set up authenticator for ${setup.row.name}`}
-          >
-            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-              <h2 className="text-lg font-bold text-slate-900">Set up {setup.row.name}</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Ask them to scan this with Google or Microsoft Authenticator, then type the 6-digit
-                code their app shows.
-              </p>
-
-              {setup.qrDataUrl ? (
-                <>
-                  <div className="mt-4 grid place-items-center rounded-xl border border-slate-200 p-3">
-                    <img src={setup.qrDataUrl} alt="Authenticator setup QR code" className="h-44 w-44" />
-                  </div>
-                  <p className="mt-3 break-all rounded-lg bg-slate-100 px-3 py-2 text-center font-mono text-xs text-slate-600">
-                    {setup.manualKey}
-                  </p>
-                  <input
-                    value={setupCode}
-                    onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    onKeyDown={(e) => e.key === "Enter" && setupCode.length === 6 && confirmSetup()}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    placeholder="6-digit code"
-                    className="mt-4 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center text-lg font-bold tracking-[0.4em] focus:border-sky-500 focus:outline-none"
-                  />
-                  {setup.error && <p className="mt-2 text-sm text-rose-600">{setup.error}</p>}
-                  <button
-                    type="button"
-                    onClick={confirmSetup}
-                    disabled={setup.busy || setupCode.length !== 6}
-                    className="mt-3 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
-                  >
-                    {setup.busy ? "Checking..." : "Confirm"}
-                  </button>
-                </>
-              ) : (
-                <p className="mt-6 text-center text-sm text-slate-400">Preparing the QR code...</p>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSetup(null)}
-                className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+        {tab === "staff" && (
+          <p className="mt-4 text-xs text-slate-400">
+            For one person&apos;s full month, open them from the Staff list -
+            their page has its own attendance calendar, PDF and WhatsApp share.
+          </p>
         )}
       </div>
     </div>
