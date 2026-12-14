@@ -15,13 +15,9 @@ import {
   enrollTotp,
   confirmTotp,
   totpStatus,
-  enrollTotpFor,
-  confirmTotpFor,
+  resetTotpFor,
 } from "../controllers/totpController.js";
-import {
-  createAttendanceQrSession,
-  verifyAttendanceQr,
-} from "../controllers/qrAttendanceController.js";
+import { verifyAttendanceQr } from "../controllers/qrAttendanceController.js";
 import employeeAuth from "../middleware/employeeAuth.js";
 import adminOnly from "../middleware/adminOnly.js";
 import { nonAccountantGuard } from "../middleware/roleGuard.js";
@@ -33,7 +29,7 @@ const attendanceManagerOnly = (req, res, next) => {
     return res.status(403).json({
       success: false,
       message:
-        "Only Super Admin and Founder can manage attendance QR codes and authenticator setup.",
+        "Only Super Admin and Founder can manage employee authenticator setup.",
     });
   }
   next();
@@ -103,29 +99,15 @@ attendanceRouter.post("/totp/enroll", employeeAuth, enrollTotp);
 attendanceRouter.post("/totp/confirm", employeeAuth, confirmTotp);
 attendanceRouter.get("/totp/status", employeeAuth, totpStatus);
 attendanceRouter.post(
-  "/totp/enroll-for",
+  "/totp/reset-for",
   employeeAuth,
   adminOnly,
   attendanceManagerOnly,
-  enrollTotpFor,
-);
-attendanceRouter.post(
-  "/totp/confirm-for",
-  employeeAuth,
-  adminOnly,
-  attendanceManagerOnly,
-  confirmTotpFor,
+  resetTotpFor,
 );
 
-// Admin creates a short-lived QR. Employees scan it and verify with their
-// registered TOTP authenticator; the server rejects expiry and replay.
-attendanceRouter.post(
-  "/qr/generate",
-  employeeAuth,
-  adminOnly,
-  attendanceManagerOnly,
-  createAttendanceQrSession,
-);
+// One permanent QR opens the public attendance page. Employees verify with
+// their Employee ID and enrolled TOTP; the backend detects check-in vs checkout.
 attendanceRouter.post("/qr/verify", verifyAttendanceQr);
 
 // Read-only self attendance state remains available to the signed-in employee.
