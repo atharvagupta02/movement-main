@@ -23,11 +23,12 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const verifyAttendanceQr = async (req, res) => {
   try {
     const { employeeId, code } = req.body || {};
+    const cleanCode = String(code ?? "").trim();
 
     if (
       typeof employeeId !== "string" ||
       !employeeId.trim() ||
-      !/^\\d{6}$/.test(String(code || ""))
+      !/^\d{6}$/.test(cleanCode)
     ) {
       return res.status(400).json({
         success: false,
@@ -95,7 +96,7 @@ export const verifyAttendanceQr = async (req, res) => {
       });
     }
 
-    const totpCheck = await verifyEmployeeCode(employee, String(code));
+    const totpCheck = await verifyEmployeeCode(employee, cleanCode);
     if (!totpCheck.valid) {
       qrVerifyLimiter.fail(limiterKey);
       return res.status(401).json({

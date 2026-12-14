@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { getUserRole, ROLES } from "../utils/roleCheck";
 import StaffAuthenticatorSetup from "./StaffAuthenticatorSetup.jsx";
 
 /*
@@ -69,19 +70,25 @@ const normalizeBilling = (r) => {
   };
 };
 
-const loadData = async () => {
+const loadData = async (includeOwnerData = false) => {
   const [e, b, m] = await Promise.allSettled([
     loadEnquiries(),
-    getJson(API.billing),
-    getJson(API.employees),
+    includeOwnerData ? getJson(API.billing) : Promise.resolve(null),
+    includeOwnerData ? getJson(API.employees) : Promise.resolve(null),
   ]);
-  const emps = m.status === "fulfilled" ? m.value.employees || [] : null;
+  const emps =
+    includeOwnerData && m.status === "fulfilled"
+      ? m.value?.employees || []
+      : null;
   const failureReason = e.status === "rejected" ? e.reason?.message : null;
   return {
     error: failureReason,
     enquiries: e.status === "fulfilled" ? e.value : null,
-    // Money and staff figures are owner-only; for anyone else these stay hidden.
-    billing: b.status === "fulfilled" ? normalizeBilling(b.value) : null,
+    // Owner-only metrics are not requested for normal staff.
+    billing:
+      includeOwnerData && b.status === "fulfilled"
+        ? normalizeBilling(b.value)
+        : null,
     employees: emps
       ? {
           total: emps.length,
@@ -316,6 +323,12 @@ const Dashboard = ({ role }) => {
     employee = null;
   }
   const email = employee?.personalDetails?.email || "";
+  const role = getUserRole(employee);
+  const canLoadOwnerData = [
+    ROLES.SUPERADMIN,
+    ROLES.FOUNDER,
+    ROLES.COFOUNDER,
+  ].includes(role);
   const firstName = (
     employee?.personalDetails?.name ||
     email.split("@")[0] ||
@@ -328,7 +341,7 @@ const Dashboard = ({ role }) => {
     let alive = true;
     setLoading(true);
     setLoadError("");
-    loadData()
+    loadData(canLoadOwnerData)
       .then((d) => {
         if (!alive) return;
         if (d.error) setLoadError(d.error);
@@ -344,7 +357,7 @@ const Dashboard = ({ role }) => {
     return () => {
       alive = false;
     };
-  }, [reload]);
+  }, [reload, canLoadOwnerData]);
 
   const stats = useMemo(() => {
     const enq = data?.enquiries;
