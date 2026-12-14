@@ -311,7 +311,7 @@ const Skeleton = () => (
 
 /* ------------------------------ page ------------------------------ */
 
-const Dashboard = ({ role }) => {
+const Dashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
