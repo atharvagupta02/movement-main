@@ -37,7 +37,9 @@ export const verifyEmployeeCode = async (employee, token) => {
     secret,
     epochTolerance: EPOCH_TOLERANCE_SECONDS,
     // Rejects any code from a time step already spent by this employee.
-    ...(employee.totp.lastCounter ? { afterTimeStep: employee.totp.lastCounter } : {}),
+    ...(employee.totp.lastCounter
+      ? { afterTimeStep: employee.totp.lastCounter }
+      : {}),
   });
 
   if (!result.valid) {
@@ -58,7 +60,9 @@ export const enrollTotp = async (req, res) => {
     );
 
     if (!employee) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Employee not found" });
     }
 
     if (employee.totp?.enabled && req.body?.reset !== true) {
@@ -71,7 +75,8 @@ export const enrollTotp = async (req, res) => {
     }
 
     const secret = await generateSecret();
-    const label = employee.personalDetails?.employeeId || employee.personalDetails?.email;
+    const label =
+      employee.personalDetails?.employeeId || employee.personalDetails?.email;
 
     const uri = await generateURI({ secret, label, issuer: ISSUER });
     const qrDataUrl = await QRCode.toDataURL(uri);
@@ -111,7 +116,9 @@ export const confirmTotp = async (req, res) => {
     const { code } = req.body || {};
 
     if (!code) {
-      return res.status(400).json({ success: false, message: "Code is required" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Code is required" });
     }
 
     const employee = await Employee.findById(req.id).select(
@@ -119,7 +126,9 @@ export const confirmTotp = async (req, res) => {
     );
 
     if (!employee) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Employee not found" });
     }
     if (!employee.totp?.secret) {
       return res.status(400).json({
@@ -138,7 +147,8 @@ export const confirmTotp = async (req, res) => {
     if (!result.valid) {
       return res.status(401).json({
         success: false,
-        message: "That code did not match. Check the time on your phone and try again.",
+        message:
+          "That code did not match. Check the time on your phone and try again.",
         code: "INVALID_CODE",
       });
     }
@@ -176,7 +186,9 @@ export const totpStatus = async (req, res) => {
     const employee = await Employee.findById(req.id);
 
     if (!employee) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Employee not found" });
     }
 
     return res.status(200).json({
@@ -197,111 +209,50 @@ export const totpStatus = async (req, res) => {
 };
 
 /**
- * POST /api/attendance/totp/enroll-for   { employeeId, reset? }   (admin)
- *
- * The owner sets up an authenticator for a staff member, who usually has no
- * password of their own to give. The QR is shown on the owner's screen and the
- * employee scans it with their phone. `employeeId` is the Mongo _id from the
- * roster, not the printed MR-EMP code.
- *
- * Replacing an active enrolment (lost phone) needs `reset: true`. Note the old
- * authenticator stops working as soon as the new one is issued, before it is
- * confirmed - so confirm straight away.
+ * POST /api/attendance/totp/reset-for { employeeId } (Super Admin / Founder)
+ * Revoke the employee's current authenticator. The employee then enrols a
+ * replacement themselves from their signed-in Staff Dashboard.
  */
-export const enrollTotpFor = async (req, res) => {
+export const resetTotpFor = async (req, res) => {
   try {
-    const { employeeId, reset } = req.body || {};
+    const { employeeId } = req.body || {};
 
     if (!employeeId || !mongoose.isValidObjectId(employeeId)) {
-      return res.status(400).json({ success: false, message: "A valid employeeId is required" });
-    }
-
-    const employee = await Employee.findById(employeeId);
-    if (!employee) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
-    }
-
-    if (employee.totp?.enabled && reset !== true) {
-      return res.status(409).json({
-        success: false,
-        message: "This employee already has an authenticator. Send { reset: true } to replace it.",
-        code: "ALREADY_ENROLLED",
-      });
-    }
-
-    const secret = await generateSecret();
-    const label = employee.personalDetails?.employeeId || employee.personalDetails?.email;
-    const uri = await generateURI({ secret, label, issuer: ISSUER });
-    const qrDataUrl = await QRCode.toDataURL(uri);
-
-    await Employee.updateOne(
-      { _id: employee._id },
-      { $set: { totp: { secret, enabled: false } } },
-    );
-
-    return res.status(200).json({
-      success: true,
-      message: "Have the employee scan the QR, then enter a code to confirm",
-      employee: {
-        _id: employee._id,
-        employeeId: employee.personalDetails?.employeeId || null,
-        fullName: employee.personalDetails?.fullName,
-      },
-      qrDataUrl,
-      manualKey: secret,
-    });
-  } catch (error) {
-    console.error("enrollTotpFor:", error);
-    return res.status(500).json({ success: false, message: "Server error", error: error.message });
-  }
-};
-
-/** POST /api/attendance/totp/confirm-for   { employeeId, code }   (admin) */
-export const confirmTotpFor = async (req, res) => {
-  try {
-    const { employeeId, code } = req.body || {};
-
-    if (!employeeId || !mongoose.isValidObjectId(employeeId) || !code) {
-      return res.status(400).json({ success: false, message: "employeeId and code are required" });
-    }
-
-    const employee = await Employee.findById(employeeId).select("+totp.secret");
-    if (!employee) {
-      return res.status(404).json({ success: false, message: "Employee not found" });
-    }
-    if (!employee.totp?.secret) {
       return res.status(400).json({
         success: false,
-        message: "Start enrolment first",
-        code: "NOT_ENROLLED",
+        message: "A valid employeeId is required.",
       });
     }
 
-    const result = await verify({
-      token: String(code),
-      secret: employee.totp.secret,
-      epochTolerance: EPOCH_TOLERANCE_SECONDS,
-    });
-
-    if (!result.valid) {
-      return res.status(401).json({
-        success: false,
-        message: "That code did not match. Check the time on the phone and try again.",
-        code: "INVALID_CODE",
-      });
-    }
-
-    await Employee.updateOne(
-      { _id: employee._id },
-      { $set: { "totp.enabled": true, "totp.enrolledAt": new Date() } },
+    const result = await Employee.updateOne(
+      { _id: employeeId },
+      {
+        $set: { "totp.enabled": false },
+        $unset: {
+          "totp.secret": 1,
+          "totp.enrolledAt": 1,
+          "totp.lastCounter": 1,
+        },
+      },
     );
+
+    if (!result.matchedCount) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found.",
+      });
+    }
 
     return res.status(200).json({
       success: true,
-      message: "Authenticator enrolled. They can now check in with their Employee ID and code.",
+      message:
+        "Authenticator reset. The employee can enrol again from their Staff Dashboard.",
     });
   } catch (error) {
-    console.error("confirmTotpFor:", error);
-    return res.status(500).json({ success: false, message: "Server error", error: error.message });
+    console.error("resetTotpFor:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Could not reset authenticator.",
+    });
   }
 };

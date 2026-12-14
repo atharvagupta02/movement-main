@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 const API = import.meta.env.VITE_BACKEND_URL;
 const IST = "Asia/Kolkata";
@@ -26,13 +25,6 @@ const primaryButton =
   "w-full rounded-2xl bg-gradient-to-r from-[#1f4aa8] to-[#2f6fd6] py-3.5 font-bold text-white shadow-lg shadow-blue-900/20 transition hover:-translate-y-0.5 active:scale-95 disabled:pointer-events-none disabled:opacity-50";
 
 export default function AttendancePortal() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const qrToken = useMemo(
-    () => new URLSearchParams(location.search).get("qrToken") || "",
-    [location.search],
-  );
-
   const [employeeId, setEmployeeId] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,10 +33,7 @@ export default function AttendancePortal() {
 
   const verifyAttendance = async (event) => {
     event.preventDefault();
-    if (!qrToken) {
-      setError("Scan the active attendance QR shared by the admin.");
-      return;
-    }
+
     if (!employeeId.trim()) {
       setError("Enter your Employee ID.");
       return;
@@ -62,7 +51,6 @@ export default function AttendancePortal() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          qrToken,
           employeeId: employeeId.trim().toUpperCase(),
           code,
         }),
@@ -133,24 +121,16 @@ export default function AttendancePortal() {
             </div>
             <button
               type="button"
-              onClick={() => navigate("/daily-attendance", { replace: true })}
+              onClick={() => {
+                setResult(null);
+                setEmployeeId("");
+                setCode("");
+                setError("");
+              }}
               className={primaryButton}
             >
               Done
             </button>
-          </div>
-        ) : !qrToken ? (
-          <div className="text-center">
-            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-blue-50 text-3xl text-[#1f4aa8]">
-              ▦
-            </div>
-            <h1 className="text-xl font-extrabold text-slate-900">
-              Scan Attendance QR
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">
-              Ask the admin to generate a staff attendance QR code, then scan it
-              with your phone camera. The QR is valid for 5 minutes.
-            </p>
           </div>
         ) : (
           <form onSubmit={verifyAttendance}>
@@ -159,7 +139,8 @@ export default function AttendancePortal() {
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
               Enter your Employee ID and the current 6-digit code from your
-              Google or Microsoft Authenticator app.
+              Google or Microsoft Authenticator app. The system will
+              automatically record your check-in or check-out.
             </p>
 
             <label
@@ -221,9 +202,9 @@ export default function AttendancePortal() {
             </button>
 
             <p className="mt-4 rounded-2xl bg-slate-100 px-4 py-3 text-xs leading-5 text-slate-500">
-              This QR expires 5 minutes after generation and can be used only
-              once by each employee. A new authenticator code is required for
-              every attendance punch.
+              This is the permanent Movement Rehab attendance QR. Each
+              authenticator code can be used only once. Check-in is recorded
+              first, followed by check-out when you submit your next valid code.
             </p>
           </form>
         )}

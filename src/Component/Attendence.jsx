@@ -57,6 +57,10 @@ export default function AttendancePage() {
   const currentRole = getUserRole(getStoredEmployee());
   const canManageAttendanceQr =
     currentRole === ROLES.SUPERADMIN || currentRole === ROLES.FOUNDER;
+  const fixedAttendanceUrl = useMemo(() => {
+    const configuredUrl = import.meta.env.VITE_ATTENDANCE_QR_URL?.trim();
+    return configuredUrl || `${window.location.origin}/daily-attendance`;
+  }, []);
   const [tab, setTab] = useState("staff");
   const [mode, setMode] = useState("day");
   const [year, setYear] = useState(todayIso().slice(0, 4));
@@ -73,68 +77,95 @@ export default function AttendancePage() {
   const [savingId, setSavingId] = useState(null);
   const [rowBusy, setRowBusy] = useState(null);
 
-  const [attendanceQr, setAttendanceQr] = useState(null);
-  const [attendanceQrBusy, setAttendanceQrBusy] = useState(false);
-  const [attendanceQrSeconds, setAttendanceQrSeconds] = useState(0);
-  const [totpSetup, setTotpSetup] = useState(null);
-  const [totpConfirmCode, setTotpConfirmCode] = useState("");
-  const [totpError, setTotpError] = useState("");
   const [totpBusy, setTotpBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    const url =
-      tab === "staff"
-        ? mode === "day"
-          ? `${API}/api/attendance/day?date=${date}`
-          : `${API}/api/attendance/month?month=${month}`
-        : mode === "day"
-          ? `${API}/api/attendance/patients/day?date=${date}`
-          : mode === "month"
-            ? `${API}/api/attendance/patients/month?month=${month}`
-            : `${API}/api/attendance/patients/year?year=${year}`;
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
+      const url =
+        tab === "staff"
+          ? mode === "day"
+            ? `${API}/api/attendance/day?date=${date}`
+            : `${API}/api/attendance/month?month=${month}`
+          : mode === "day"
+            ? `${API}/api/attendance/patients/day?date=${date}`
+            : mode === "month"
+              ? `${API}/api/attendance/patients/month?month=${month}`
+              : `${API}/api/attendance/patients/year?year=${year}`;
 
-    try {
-      const res = await fetch(url, { headers: authHeaders() });
-      const body = await res.json().catch(() => ({}));
-      if (res.status === 403) {
-        setError("Only the admin can view attendance reports.");
-        setRoster([]);
-        setMonthly([]);
-        setPatientRoster([]);
-        setPatientMonthly([]);
-        return;
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 403) {
+          if (!silent) {
+            setError("Only the admin can view attendance reports.");
+            setRoster([]);
+            setMonthly([]);
+            setPatientRoster([]);
+            setPatientMonthly([]);
+          }
+          return;
+        }
+        if (!res.ok) {
+          if (!silent) {
+            setError(body.message || "Could not load attendance.");
+            setRoster([]);
+            setMonthly([]);
+            setPatientRoster([]);
+            setPatientMonthly([]);
+          }
+          return;
+        }
+        if (tab === "staff") {
+          if (mode === "day") setRoster(body.roster || []);
+          else setMonthly(body.staff || []);
+        } else {
+          if (mode === "day") setPatientRoster(body.roster || []);
+          else setPatientMonthly(body.patients || []);
+        }
+      } catch {
+        if (!silent) {
+          setError("Could not reach the server.");
+          setRoster([]);
+          setMonthly([]);
+          setPatientRoster([]);
+          setPatientMonthly([]);
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-      if (!res.ok) {
-        setError(body.message || "Could not load attendance.");
-        setRoster([]);
-        setMonthly([]);
-        setPatientRoster([]);
-        setPatientMonthly([]);
-        return;
-      }
-      if (tab === "staff") {
-        if (mode === "day") setRoster(body.roster || []);
-        else setMonthly(body.staff || []);
-      } else {
-        if (mode === "day") setPatientRoster(body.roster || []);
-        else setPatientMonthly(body.patients || []);
-      }
-    } catch {
-      setError("Could not reach the server.");
-      setRoster([]);
-      setMonthly([]);
-      setPatientRoster([]);
-      setPatientMonthly([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [tab, mode, date, month, year]);
+    },
+    [tab, mode, date, month, year],
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // QR punches happen on employees' phones, so refresh the open staff/day
+  // report in the background without making the table flash its loading state.
+  useEffect(() => {
+    if (tab !== "staff" || mode !== "day") return undefined;
+
+    const refreshVisibleReport = () => {
+      if (document.visibilityState === "visible") {
+        load({ silent: true });
+      }
+    };
+
+    const timer = window.setInterval(refreshVisibleReport, 5000);
+    window.addEventListener("focus", refreshVisibleReport);
+    document.addEventListener("visibilitychange", refreshVisibleReport);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshVisibleReport);
+      document.removeEventListener("visibilitychange", refreshVisibleReport);
+    };
+  }, [tab, mode, load]);
 
   const mark = async (row, status, force = false) => {
     setSavingId(row.employeeId);
@@ -191,63 +222,43 @@ export default function AttendancePage() {
     }
   };
 
-  useEffect(() => {
-    if (!attendanceQr?.expiresAt) {
-      setAttendanceQrSeconds(0);
-      return undefined;
-    }
-
-    const updateCountdown = () => {
-      const remaining = Math.max(
-        0,
-        Math.ceil(
-          (new Date(attendanceQr.expiresAt).getTime() - Date.now()) / 1000,
-        ),
-      );
-      setAttendanceQrSeconds(remaining);
-    };
-
-    updateCountdown();
-    const timer = window.setInterval(updateCountdown, 1000);
-    return () => window.clearInterval(timer);
-  }, [attendanceQr]);
-
-  const generateAttendanceQr = async (action) => {
-    setAttendanceQrBusy(true);
-    setError("");
-    setNotice("");
+  const copyFixedAttendanceLink = async () => {
     try {
-      const response = await fetch(`${API}/api/attendance/qr/generate`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ action }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.message || "Could not generate attendance QR.");
-      }
-      setAttendanceQr(body);
-      setNotice(
-        `${action === "in" ? "Check-in" : "Check-out"} QR generated. It expires in 5 minutes.`,
-      );
-    } catch (error) {
-      setError(error.message || "Could not generate attendance QR.");
-    } finally {
-      setAttendanceQrBusy(false);
+      await navigator.clipboard.writeText(fixedAttendanceUrl);
+      setNotice("Fixed attendance link copied.");
+    } catch {
+      setError("Could not copy the attendance link.");
     }
   };
 
-  const attendanceQrUrl = attendanceQr?.token
-    ? `${window.location.origin}/daily-attendance?qrToken=${encodeURIComponent(attendanceQr.token)}`
-    : "";
-
-  const shareAttendanceQr = () => {
-    if (!attendanceQrUrl || attendanceQrSeconds <= 0) {
-      setError("This QR has expired. Generate a new one before sharing.");
+  const downloadFixedAttendanceQr = () => {
+    const svg = document.getElementById("movement-fixed-attendance-qr");
+    if (!svg) {
+      setError("Could not find the fixed attendance QR code.");
       return;
     }
-    const actionLabel = attendanceQr.action === "in" ? "Check-in" : "Check-out";
-    const message = `Movement Rehab ${actionLabel} attendance QR. Open this link on your phone and complete verification with your Employee ID and authenticator code. Valid for 5 minutes only:\n${attendanceQrUrl}`;
+
+    const svgMarkup = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([svgMarkup], {
+      type: "image/svg+xml;charset=utf-8",
+    });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "movement-rehab-fixed-staff-attendance-qr.svg";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    setNotice(
+      "Fixed attendance QR downloaded. Print and display it at the clinic.",
+    );
+  };
+
+  const shareFixedAttendanceQr = () => {
+    const message =
+      `Movement Rehab staff attendance. Scan this permanent QR or open the attendance link to check in or check out. ` +
+      fixedAttendanceUrl;
     window.open(
       `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
@@ -255,80 +266,34 @@ export default function AttendancePage() {
     );
   };
 
-  const openTotpSetup = async (row) => {
-    const reset = !!row.totpEnabled;
-    if (
-      reset &&
-      !window.confirm(
-        `Reset the authenticator for ${row.name}? Their old authenticator will stop working.`,
-      )
-    ) {
-      return;
-    }
+  const resetEmployeeAuthenticator = async (row) => {
+    if (!row.totpEnabled) return;
+
+    const confirmed = window.confirm(
+      `Reset the authenticator for ${row.name}? Their current authenticator will stop working. They must enrol again from their Staff Dashboard.`,
+    );
+    if (!confirmed) return;
 
     setTotpBusy(true);
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`${API}/api/attendance/totp/enroll-for`, {
+      const response = await fetch(`${API}/api/attendance/totp/reset-for`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({
-          employeeId: row.employeeId,
-          ...(reset ? { reset: true } : {}),
-        }),
+        body: JSON.stringify({ employeeId: row.employeeId }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          body.message || "Could not prepare authenticator setup.",
-        );
+        throw new Error(body.message || "Could not reset authenticator.");
       }
-      setTotpSetup({
-        ...body,
-        employeeId: row.employeeId,
-        employeeName: row.name,
-      });
-      setTotpConfirmCode("");
-      setTotpError("");
-    } catch (error) {
-      setError(error.message || "Could not prepare authenticator setup.");
-    } finally {
-      setTotpBusy(false);
-    }
-  };
 
-  const confirmTotpSetup = async () => {
-    if (!totpSetup?.employeeId || !/^\d{6}$/.test(totpConfirmCode)) {
-      setTotpError(
-        "Enter the 6-digit code from the employee's authenticator app.",
+      setNotice(
+        `${row.name}'s authenticator was reset. They can set it up again from their Staff Dashboard.`,
       );
-      return;
-    }
-
-    setTotpBusy(true);
-    setTotpError("");
-    try {
-      const response = await fetch(`${API}/api/attendance/totp/confirm-for`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          employeeId: totpSetup.employeeId,
-          code: totpConfirmCode,
-        }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(
-          body.message || "Could not confirm authenticator setup.",
-        );
-      }
-      setTotpSetup(null);
-      setTotpConfirmCode("");
-      setNotice(`${totpSetup.employeeName}'s authenticator is now active.`);
-      await load();
-    } catch (error) {
-      setTotpError(error.message || "Could not confirm authenticator setup.");
+      await load({ silent: true });
+    } catch (requestError) {
+      setError(requestError.message || "Could not reset authenticator.");
     } finally {
       setTotpBusy(false);
     }
@@ -832,98 +797,72 @@ export default function AttendancePage() {
           </div>
         </div>
 
-        {tab === "staff" && (
+        {canManageAttendanceQr && tab === "staff" && (
           <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
-                  Staff QR Attendance
+                  Fixed Staff Attendance QR
                 </h2>
                 <p className="mt-1 max-w-2xl text-sm text-slate-500">
-                  Generate a check-in or check-out QR. Employees scan it on
-                  their phones and verify using their Employee ID and
-                  authenticator code. Each QR expires after 5 minutes.
+                  This is one permanent QR for both check-in and check-out.
+                  Employees scan it with their phone camera, then enter their
+                  Employee ID and current authenticator code. The system
+                  automatically records the next attendance action.
                 </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => generateAttendanceQr("in")}
-                  disabled={attendanceQrBusy}
-                  className="rounded-xl bg-[#1f4aa8] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {attendanceQrBusy ? "Generating..." : "Generate Check-In QR"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => generateAttendanceQr("out")}
-                  disabled={attendanceQrBusy}
-                  className="rounded-xl bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {attendanceQrBusy ? "Generating..." : "Generate Check-Out QR"}
-                </button>
               </div>
             </div>
 
-            {attendanceQr && (
-              <div className="mt-4 flex flex-col items-center gap-4 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center">
-                <div className="rounded-xl bg-white p-3 shadow-sm">
-                  {attendanceQrSeconds > 0 ? (
-                    <QRCodeSVG value={attendanceQrUrl} size={188} level="M" />
-                  ) : (
-                    <div className="grid h-[188px] w-[188px] place-items-center rounded-lg bg-slate-100 text-center text-sm font-semibold text-slate-500">
-                      QR expired
-                      <br />
-                      Generate a new QR
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 text-center sm:text-left">
-                  <p className="font-bold text-slate-900">
-                    {attendanceQr.action === "in"
-                      ? "Check-In QR"
-                      : "Check-Out QR"}
-                  </p>
-                  <p
-                    className={`mt-1 text-sm font-semibold ${attendanceQrSeconds > 0 ? "text-emerald-700" : "text-rose-600"}`}
+            <div className="mt-4 flex flex-col items-center gap-4 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center">
+              <div className="rounded-xl bg-white p-3 shadow-sm">
+                <QRCodeSVG
+                  id="movement-fixed-attendance-qr"
+                  value={fixedAttendanceUrl}
+                  size={188}
+                  level="M"
+                  includeMargin
+                />
+              </div>
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <p className="font-bold text-slate-900">
+                  Permanent Check-In / Check-Out QR
+                </p>
+                <p className="mt-1 text-sm font-semibold text-emerald-700">
+                  No expiry — use the same QR every day.
+                </p>
+                <p className="mt-2 break-all text-xs text-slate-500">
+                  {fixedAttendanceUrl}
+                </p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Download and print this QR once, then display it at the clinic
+                  reception. Employees need an active authenticator setup to
+                  record attendance.
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  <button
+                    type="button"
+                    onClick={downloadFixedAttendanceQr}
+                    className="rounded-lg bg-[#1f4aa8] px-3 py-2 text-sm font-semibold text-white"
                   >
-                    {attendanceQrSeconds > 0
-                      ? `Expires in ${Math.floor(attendanceQrSeconds / 60)}:${String(attendanceQrSeconds % 60).padStart(2, "0")}`
-                      : "This QR has expired and cannot be reused."}
-                  </p>
-                  <p className="mt-2 break-all text-xs text-slate-500">
-                    {attendanceQrSeconds > 0
-                      ? "Employees can scan this QR or open the attendance link shared through WhatsApp."
-                      : "Generate a fresh QR to allow more attendance punches."}
-                  </p>
-                  <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-                    <button
-                      type="button"
-                      onClick={shareAttendanceQr}
-                      disabled={attendanceQrSeconds <= 0}
-                      className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
-                    >
-                      Share via WhatsApp
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(attendanceQrUrl);
-                          setNotice("Attendance QR link copied.");
-                        } catch {
-                          setError("Could not copy the attendance QR link.");
-                        }
-                      }}
-                      disabled={attendanceQrSeconds <= 0}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"
-                    >
-                      Copy link
-                    </button>
-                  </div>
+                    Download QR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={shareFixedAttendanceQr}
+                    className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white"
+                  >
+                    Share via WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={copyFixedAttendanceLink}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+                  >
+                    Copy link
+                  </button>
                 </div>
               </div>
-            )}
+            </div>
           </section>
         )}
 
@@ -1179,8 +1118,11 @@ export default function AttendancePage() {
                           <td className="px-4 py-3">
                             {row.source === "self" ? (
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200">
-                                  Self check-in
+                                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                                  {row.status || "Present"}
+                                </span>
+                                <span className="text-xs text-sky-700">
+                                  QR attendance
                                 </span>
                                 {row.late && (
                                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
@@ -1194,7 +1136,12 @@ export default function AttendancePage() {
                                 )}
                                 {row.inTime && !row.outTime && (
                                   <span className="text-xs text-slate-400">
-                                    still in
+                                    Checked in · awaiting check-out
+                                  </span>
+                                )}
+                                {row.inTime && row.outTime && (
+                                  <span className="text-xs text-slate-500">
+                                    Check-out complete
                                   </span>
                                 )}
                               </div>
@@ -1234,16 +1181,22 @@ export default function AttendancePage() {
                                 <span
                                   className={`text-xs font-semibold ${row.totpEnabled ? "text-emerald-700" : "text-amber-700"}`}
                                 >
-                                  {row.totpEnabled ? "Active" : "Not set up"}
+                                  {row.totpEnabled
+                                    ? "Active"
+                                    : "Awaiting employee setup"}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => openTotpSetup(row)}
-                                  disabled={totpBusy}
-                                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                                >
-                                  {row.totpEnabled ? "Reset" : "Set up"}
-                                </button>
+                                {row.totpEnabled && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      resetEmployeeAuthenticator(row)
+                                    }
+                                    disabled={totpBusy}
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                  >
+                                    {totpBusy ? "Resetting..." : "Reset"}
+                                  </button>
+                                )}
                               </div>
                             </td>
                           )}
@@ -1333,83 +1286,6 @@ export default function AttendancePage() {
           </p>
         )}
       </div>
-
-      {totpSetup && (
-        <div className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-slate-950/60 p-4">
-          <div className="my-6 w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Set up authenticator
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  {totpSetup.employeeName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setTotpSetup(null);
-                  setTotpConfirmCode("");
-                }}
-                className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
-                aria-label="Close authenticator setup"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-4 flex justify-center rounded-xl bg-slate-50 p-4">
-              <img
-                src={totpSetup.qrDataUrl}
-                alt="Authenticator setup QR code"
-                className="h-48 w-48"
-              />
-            </div>
-            <p className="mt-3 text-sm leading-5 text-slate-600">
-              Ask the employee to scan this QR using Google Authenticator or
-              Microsoft Authenticator. Then enter the 6-digit code shown in
-              their app to confirm setup.
-            </p>
-            <p className="mt-3 break-all rounded-lg bg-slate-100 p-3 text-xs font-mono text-slate-600">
-              Manual key: {totpSetup.manualKey}
-            </p>
-            <label
-              htmlFor="totp-confirm-code"
-              className="mb-2 mt-4 block text-sm font-semibold text-slate-700"
-            >
-              6-digit authenticator code
-            </label>
-            <input
-              id="totp-confirm-code"
-              value={totpConfirmCode}
-              onChange={(event) =>
-                setTotpConfirmCode(
-                  event.target.value.replace(/\D/g, "").slice(0, 6),
-                )
-              }
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="Enter code"
-              className="w-full rounded-xl border border-slate-300 px-3 py-3 text-center text-lg font-semibold tracking-[0.4em] outline-none focus:border-blue-500"
-            />
-            {totpError && (
-              <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {totpError}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={confirmTotpSetup}
-              disabled={totpBusy || totpConfirmCode.length !== 6}
-              className="mt-4 w-full rounded-xl bg-[#1f4aa8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {totpBusy ? "Verifying..." : "Confirm authenticator"}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

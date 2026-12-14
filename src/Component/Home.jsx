@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import StaffAuthenticatorSetup from "./StaffAuthenticatorSetup.jsx";
 
 /*
   Dashboard (home page "/").
@@ -303,7 +304,7 @@ const Skeleton = () => (
 
 /* ------------------------------ page ------------------------------ */
 
-const Dashboard = () => {
+const Dashboard = ({ role }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
@@ -501,6 +502,8 @@ const Dashboard = () => {
           </div>
         </div>
       </section>
+
+      {role === "employee" && <StaffAuthenticatorSetup />}
 
       {/* KPIs */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
