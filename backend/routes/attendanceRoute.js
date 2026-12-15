@@ -4,10 +4,12 @@ import {
   createEmployeeAttendance,
   myAttendanceToday,
   employeeAttendanceDay,
+  employeeAttendanceRange,
   markEmployeeAttendance,
   employeeAttendanceMonth,
   patientAttendanceDay,
   patientAttendanceMonth,
+  patientAttendanceRange,
   patientAttendanceYear,
 } from "../controllers/attendanceController.js";
 import { myAttendanceMonth } from "../controllers/portalController.js";
@@ -20,7 +22,11 @@ import {
 import { verifyAttendanceQr } from "../controllers/qrAttendanceController.js";
 import employeeAuth from "../middleware/employeeAuth.js";
 import adminOnly from "../middleware/adminOnly.js";
-import { nonAccountantGuard } from "../middleware/roleGuard.js";
+import {
+  nonAccountantGuard,
+  writePermissionGuard,
+  reportViewPermissionGuard,
+} from "../middleware/roleGuard.js";
 
 const attendanceRouter = express.Router();
 
@@ -41,6 +47,7 @@ attendanceRouter.post(
   "/createAttendance",
   employeeAuth,
   nonAccountantGuard,
+  writePermissionGuard,
   createAttendance,
 );
 
@@ -50,13 +57,13 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
+  writePermissionGuard,
   createEmployeeAttendance,
 );
 attendanceRouter.get(
   "/day",
   employeeAuth,
-  adminOnly,
-  nonAccountantGuard,
+  reportViewPermissionGuard,
   employeeAttendanceDay,
 );
 attendanceRouter.post(
@@ -64,33 +71,45 @@ attendanceRouter.post(
   employeeAuth,
   adminOnly,
   nonAccountantGuard,
+  writePermissionGuard,
   markEmployeeAttendance,
 );
 attendanceRouter.get(
   "/month",
   employeeAuth,
-  adminOnly,
-  nonAccountantGuard,
+  reportViewPermissionGuard,
   employeeAttendanceMonth,
+);
+attendanceRouter.get(
+  "/range",
+  employeeAuth,
+  reportViewPermissionGuard,
+  employeeAttendanceRange,
 );
 
 // Patient attendance reports. Patient attendance is marked manually by staff.
 attendanceRouter.get(
   "/patients/day",
   employeeAuth,
-  adminOnly,
+  reportViewPermissionGuard,
   patientAttendanceDay,
 );
 attendanceRouter.get(
   "/patients/month",
   employeeAuth,
-  adminOnly,
+  reportViewPermissionGuard,
   patientAttendanceMonth,
+);
+attendanceRouter.get(
+  "/patients/range",
+  employeeAuth,
+  reportViewPermissionGuard,
+  patientAttendanceRange,
 );
 attendanceRouter.get(
   "/patients/year",
   employeeAuth,
-  adminOnly,
+  reportViewPermissionGuard,
   patientAttendanceYear,
 );
 

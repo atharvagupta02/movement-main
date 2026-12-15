@@ -58,7 +58,12 @@ patientRouter.post(
   addDoctorSuggestion,
 );
 
-patientRouter.put("/assignEmployees", employeeAuth, assignEmployeesToPatient);
+patientRouter.put(
+  "/assignEmployees",
+  employeeAuth,
+  writePermissionGuard,
+  assignEmployeesToPatient,
+);
 
 patientRouter.get("/getActiveDoctors", employeeAuth, getActiveDoctors);
 

@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AssessmentDetailsModal from "../showAssesmentDetails/AssessmentDetailsModal";
+import { getUserRole, ROLES, canFeedData } from "../../utils/roleCheck";
 
 const TreatmentSection = ({ treatment, patientDetail }) => {
   const navigate = useNavigate();
+  const currentRole = getUserRole();
+  const canAddTreatment = canFeedData() && currentRole !== ROLES.ACCOUNTANT;
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [openModal, setOpenModal] = useState(false);
   const activeTab = "Treatment Plan";
@@ -25,12 +28,14 @@ const TreatmentSection = ({ treatment, patientDetail }) => {
     <section className="border rounded-lg p-4">
       <h2 className="font-semibold text-lg mb-3">Treatment</h2>
 
-      <button
-        onClick={() => goTo("/treatmentPlan")}
-        className="px-3 py-1 mb-2 text-sm border rounded hover:bg-gray-100"
-      >
-        Add Treatment
-      </button>
+      {canAddTreatment && (
+        <button
+          onClick={() => goTo("/treatmentPlan")}
+          className="px-3 py-1 mb-2 text-sm border rounded hover:bg-gray-100"
+        >
+          Add Treatment
+        </button>
+      )}
 
       {treatment?.length === 0 ? (
         <p className="text-sm text-gray-500">No treatment history</p>

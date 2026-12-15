@@ -15,7 +15,9 @@ const resolveCaller = async (req) => {
   let id = req.id;
   if (!id) {
     const rawToken = req.headers.token || req.headers.authorization;
-    const token = rawToken?.startsWith("Bearer ") ? rawToken.slice(7) : rawToken;
+    const token = rawToken?.startsWith("Bearer ")
+      ? rawToken.slice(7)
+      : rawToken;
     if (token) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -42,7 +44,9 @@ export const superAdminOnly = async (req, res, next) => {
   try {
     const caller = await resolveCaller(req);
     if (!caller) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
     }
     const role = req.userRole || getUserRole(caller);
     if (role !== ROLES.SUPERADMIN) {
@@ -64,13 +68,16 @@ export const writePermissionGuard = async (req, res, next) => {
   try {
     const caller = await resolveCaller(req);
     if (!caller) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
     }
     const role = req.userRole || getUserRole(caller);
     if (role === ROLES.COFOUNDER) {
       return res.status(403).json({
         success: false,
-        message: "Co-Founder has read-only access and cannot create or modify data.",
+        message:
+          "Co-Founder has read-only access and cannot create or modify data.",
       });
     }
     next();
@@ -87,7 +94,9 @@ export const editPermissionGuard = async (req, res, next) => {
   try {
     const caller = await resolveCaller(req);
     if (!caller) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
     }
     const role = req.userRole || getUserRole(caller);
     if (
@@ -110,6 +119,35 @@ export const editPermissionGuard = async (req, res, next) => {
  * Guard that blocks Accountant from accessing non-accounting/non-reporting routes.
  * Accountant only has access to Accounts Management and Reports.
  */
+export const reportViewPermissionGuard = async (req, res, next) => {
+  try {
+    const caller = await resolveCaller(req);
+    if (!caller) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
+    }
+
+    const role = req.userRole || getUserRole(caller);
+    if (
+      ![
+        ROLES.SUPERADMIN,
+        ROLES.FOUNDER,
+        ROLES.COFOUNDER,
+        ROLES.ACCOUNTANT,
+      ].includes(role)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to view reports.",
+      });
+    }
+    next();
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const nonAccountantGuard = async (req, res, next) => {
   try {
     const caller = await resolveCaller(req);
@@ -118,7 +156,8 @@ export const nonAccountantGuard = async (req, res, next) => {
     if (caller && role === ROLES.ACCOUNTANT) {
       return res.status(403).json({
         success: false,
-        message: "Accountant only has access to Accounts Management and Reports.",
+        message:
+          "Accountant only has access to Accounts Management and Reports.",
       });
     }
     next();
@@ -134,7 +173,9 @@ export const deletePermissionGuard = async (req, res, next) => {
   try {
     const caller = await resolveCaller(req);
     if (!caller) {
-      return res.status(401).json({ success: false, message: "Authentication required" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Authentication required" });
     }
     const role = req.userRole || getUserRole(caller);
     if (role !== ROLES.SUPERADMIN) {

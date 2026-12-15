@@ -615,6 +615,94 @@ export const employeeAttendanceMonth = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/attendance/range?from=YYYY-MM-DD&to=YYYY-MM-DD
+ * Returns the same employee summary structure as the monthly report for any date range.
+ */
+export const employeeAttendanceRange = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(from || "") ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to || "") ||
+      from > to
+    ) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Provide a valid from and to date (YYYY-MM-DD).",
+        });
+    }
+
+    const start = startOfIstDay(new Date(`${from}T00:00:00+05:30`));
+    const lastDay = startOfIstDay(new Date(`${to}T00:00:00+05:30`));
+    const end = new Date(lastDay.getTime() + 24 * 60 * 60 * 1000);
+
+    const [employees, records] = await Promise.all([
+      Employee.find()
+        .select(
+          "personalDetails.fullName personalDetails.employeeId personalDetails.employeeType personalDetails.status",
+        )
+        .lean(),
+      Attendance.find({
+        type: "employee",
+        date: { $gte: start, $lt: end },
+      }).lean(),
+    ]);
+
+    const byEmployee = new Map();
+    for (const record of records) {
+      const key = String(record.id);
+      if (!byEmployee.has(key)) byEmployee.set(key, []);
+      byEmployee.get(key).push(record);
+    }
+
+    const istDayKey = (value) =>
+      new Date(new Date(value).getTime() + 5.5 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+    const staff = employees.map((employee) => {
+      const days = {};
+      let present = 0,
+        absent = 0,
+        leave = 0,
+        late = 0;
+      for (const record of byEmployee.get(String(employee._id)) || []) {
+        days[istDayKey(record.date)] = {
+          status: record.status,
+          inTime: record.inTime || null,
+          outTime: record.outTime || null,
+          late: !!record.late,
+          source: record.inTime ? "self" : "admin",
+        };
+        if (record.status === "Present") present++;
+        if (record.status === "Absent") absent++;
+        if (record.status === "Leave") leave++;
+        if (record.late) late++;
+      }
+      return {
+        employeeId: employee._id,
+        code: employee.personalDetails?.employeeId || null,
+        name: employee.personalDetails?.fullName || "(unnamed)",
+        role: employee.personalDetails?.employeeType || null,
+        active: employee.personalDetails?.status !== "Inactive",
+        present,
+        absent,
+        leave,
+        late,
+        days,
+      };
+    });
+
+    return res.status(200).json({ success: true, from, to, staff });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ success: false, message: "Server error", error: error.message });
+  }
+};
+
 // ---------------------------------------------------------
 // PATIENT ATTENDANCE REPORTS
 // ---------------------------------------------------------
@@ -836,6 +924,53 @@ export const patientAttendanceMonth = async (req, res) => {
       message: "Server error",
       error: error.message,
     });
+  }
+};
+
+/**
+ * GET /api/attendance/patients/range?from=YYYY-MM-DD&to=YYYY-MM-DD
+ */
+export const patientAttendanceRange = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(from || "") ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to || "") ||
+      from > to
+    ) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Provide a valid from and to date (YYYY-MM-DD).",
+        });
+    }
+    const start = startOfIstDay(new Date(`${from}T00:00:00+05:30`));
+    const lastDay = startOfIstDay(new Date(`${to}T00:00:00+05:30`));
+    const end = new Date(lastDay.getTime() + 24 * 60 * 60 * 1000);
+    const patients = await getAccessiblePatients(req);
+    const patientIds = patients.map((patient) => patient._id);
+    const records = patientIds.length
+      ? await Attendance.find({
+          type: "patient",
+          id: { $in: patientIds },
+          date: { $gte: start, $lt: end },
+        }).lean()
+      : [];
+    const patientsReport = buildPatientReports(patients, records);
+    return res
+      .status(200)
+      .json({
+        success: true,
+        from,
+        to,
+        totalPatients: patientsReport.length,
+        patients: patientsReport,
+      });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ success: false, message: "Server error", error: error.message });
   }
 };
 

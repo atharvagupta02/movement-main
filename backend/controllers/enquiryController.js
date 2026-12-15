@@ -883,119 +883,99 @@ const createEnquiry = async (req, res) => {
 const getEnquiry = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-
     const limit = Math.min(
       Math.max(parseInt(req.query.limit, 10) || 9, 1),
       100,
     );
-
     const activeStatus = req.query.activeStatus || "all";
-
     const patientStatus = req.query.patientStatus || "all";
-
     const search = req.query.search?.trim() || "";
-
     const sortBy = req.query.sortBy === "oldest" ? "oldest" : "newest";
 
-    const query = {};
+    // Apply filters and pagination in MongoDB. This avoids loading and
+    // populating the entire enquiry collection for every requested page.
+    const filters = [];
 
     if (activeStatus === "lead" || activeStatus === "patient") {
-      query.enquiryStatus = activeStatus;
+      filters.push({ enquiryStatus: activeStatus });
     }
 
-    let enquiries = await enquiryModel
-      .find(query)
-      .populate({
-        path: "patientId",
-        select: "personalDetails",
-      })
-      .sort({
-        createdAt: sortBy === "newest" ? -1 : 1,
-      })
-      .lean();
-
-    // Restrict patient enquiries to assigned patients
-    if (!ADMIN_ROLES.includes(req.userRole)) {
-      const assignedPatientIds = await getAssignedPatientIds(req);
-
-      enquiries = enquiries.filter((enquiry) => {
-        if (enquiry.enquiryStatus !== "patient") {
-          return true;
-        }
-
-        const patientId = enquiry?.patientId?._id?.toString();
-
-        return patientId && assignedPatientIds.includes(patientId);
-      });
-    }
-
-    // Active / inactive patient filters
     if (
       activeStatus === "patient" &&
-      patientStatus &&
-      patientStatus !== "all"
+      (patientStatus === "active" || patientStatus === "inactive")
     ) {
-      enquiries = enquiries.filter((enquiry) => {
-        const status = enquiry?.patientId?.personalDetails?.patientStatus;
+      const matchingPatients = await Patient.find({
+        "personalDetails.patientStatus": patientStatus === "active",
+      })
+        .select("_id")
+        .lean();
 
-        if (patientStatus === "active") {
-          return status === true;
-        }
-
-        if (patientStatus === "inactive") {
-          return status === false;
-        }
-
-        return true;
+      filters.push({
+        patientId: { $in: matchingPatients.map((patient) => patient._id) },
       });
     }
 
-    // Search
+    // Normal staff can see all leads, but patient enquiries only for patients
+    // assigned to their employee account.
+    if (!ADMIN_ROLES.includes(req.userRole)) {
+      const assignedPatientIds = await getAssignedPatientIds(req);
+      filters.push({
+        $or: [
+          { enquiryStatus: { $ne: "patient" } },
+          { patientId: { $in: assignedPatientIds || [] } },
+        ],
+      });
+    }
+
     if (search) {
-      const term = search.toLowerCase().trim();
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchRegex = new RegExp(escapedSearch, "i");
+      const matchingPatients = await Patient.find({
+        $or: [
+          { "personalDetails.patientId": searchRegex },
+          { "personalDetails.name": searchRegex },
+          { "personalDetails.fullName": searchRegex },
+          { "personalDetails.contactNumber": searchRegex },
+          { "personalDetails.email": searchRegex },
+        ],
+      })
+        .select("_id")
+        .lean();
 
-      enquiries = enquiries.filter((enquiry) => {
-        const patientCode = String(
-          enquiry?.patientId?.personalDetails?.patientId ||
-            enquiry?.patientCode ||
-            "",
-        ).toLowerCase();
-
-        const name = String(
-          enquiry?.patientName ||
-            enquiry?.patientId?.personalDetails?.name ||
-            enquiry?.patientId?.personalDetails?.fullName ||
-            enquiry?.name ||
-            "",
-        ).toLowerCase();
-
-        const phone = String(
-          enquiry?.contactNumber ||
-            enquiry?.patientId?.personalDetails?.contactNumber ||
-            enquiry?.phone ||
-            "",
-        ).toLowerCase();
-
-        const email = String(
-          enquiry?.email || enquiry?.patientId?.personalDetails?.email || "",
-        ).toLowerCase();
-
-        return (
-          patientCode.includes(term) ||
-          name.includes(term) ||
-          phone.includes(term) ||
-          email.includes(term)
-        );
+      filters.push({
+        $or: [
+          { patientName: searchRegex },
+          { contactNumber: searchRegex },
+          { email: searchRegex },
+          {
+            patientId: { $in: matchingPatients.map((patient) => patient._id) },
+          },
+        ],
       });
     }
 
-    const totalEnquiries = enquiries.length;
-
-    const totalPages = Math.ceil(totalEnquiries / limit) || 1;
+    const query = filters.length
+      ? filters.length === 1
+        ? filters[0]
+        : { $and: filters }
+      : {};
 
     const skip = (page - 1) * limit;
+    const [totalEnquiries, paginatedEnquiries] = await Promise.all([
+      enquiryModel.countDocuments(query),
+      enquiryModel
+        .find(query)
+        .populate({
+          path: "patientId",
+          select: "personalDetails",
+        })
+        .sort({ createdAt: sortBy === "newest" ? -1 : 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+    ]);
 
-    const paginatedEnquiries = enquiries.slice(skip, skip + limit);
+    const totalPages = Math.ceil(totalEnquiries / limit) || 1;
 
     return res.status(200).json({
       success: true,

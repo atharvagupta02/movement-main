@@ -5,36 +5,107 @@ import {
   createMusculoskeletalForm,
   createPilatesForm,
   createObesityForm,
-    getNeurologicalForm,
-    getMusculoskeletalForm,
-    getObesityForm,
-    getPilatesForm,
-    updateNeurologicalForm,
-    updateMusculoskeletalForm,
-    updateObesityForm,
-    updatePilatesForm,
+  getNeurologicalForm,
+  getMusculoskeletalForm,
+  getObesityForm,
+  getPilatesForm,
+  updateNeurologicalForm,
+  updateMusculoskeletalForm,
+  updateObesityForm,
+  updatePilatesForm,
 } from "../controllers/assessmentController.js";
 import employeeAuth from "../middleware/employeeAuth.js";
-import { nonAccountantGuard } from "../middleware/roleGuard.js";
+import {
+  nonAccountantGuard,
+  writePermissionGuard,
+} from "../middleware/roleGuard.js";
 
 const assessmentRouter = express.Router();
 
 // assessmentRouter.post("/neurological", auth, createNeurologicalForm);
-assessmentRouter.post("/neurological", employeeAuth, nonAccountantGuard, createNeurologicalForm);
-assessmentRouter.post("/musculoskeletal", employeeAuth, nonAccountantGuard, createMusculoskeletalForm);
-assessmentRouter.post("/obesity", employeeAuth, nonAccountantGuard, createObesityForm);
-assessmentRouter.post("/pilates", employeeAuth, nonAccountantGuard, createPilatesForm);
+assessmentRouter.post(
+  "/neurological",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  createNeurologicalForm,
+);
+assessmentRouter.post(
+  "/musculoskeletal",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  createMusculoskeletalForm,
+);
+assessmentRouter.post(
+  "/obesity",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  createObesityForm,
+);
+assessmentRouter.post(
+  "/pilates",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  createPilatesForm,
+);
 
 // get router
-assessmentRouter.get("/getneurological/:id", employeeAuth, nonAccountantGuard, getNeurologicalForm);
-assessmentRouter.get("/getmusculoskeletal/:id", employeeAuth, nonAccountantGuard, getMusculoskeletalForm);
-assessmentRouter.get("/getobesity/:id", employeeAuth, nonAccountantGuard, getObesityForm);
-assessmentRouter.get("/getpilates/:id", employeeAuth, nonAccountantGuard, getPilatesForm);
+assessmentRouter.get(
+  "/getneurological/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  getNeurologicalForm,
+);
+assessmentRouter.get(
+  "/getmusculoskeletal/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  getMusculoskeletalForm,
+);
+assessmentRouter.get(
+  "/getobesity/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  getObesityForm,
+);
+assessmentRouter.get(
+  "/getpilates/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  getPilatesForm,
+);
 
 // update router
-assessmentRouter.put("/updateNeurological/:id", employeeAuth, nonAccountantGuard, updateNeurologicalForm);
-assessmentRouter.put("/updateMusculoskeletal/:id", employeeAuth, nonAccountantGuard, updateMusculoskeletalForm);
-assessmentRouter.put("/updateObesity/:id", employeeAuth, nonAccountantGuard, updateObesityForm);
-assessmentRouter.put("/updatePilates/:id", employeeAuth, nonAccountantGuard, updatePilatesForm);
+assessmentRouter.put(
+  "/updateNeurological/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  updateNeurologicalForm,
+);
+assessmentRouter.put(
+  "/updateMusculoskeletal/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  updateMusculoskeletalForm,
+);
+assessmentRouter.put(
+  "/updateObesity/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  updateObesityForm,
+);
+assessmentRouter.put(
+  "/updatePilates/:id",
+  employeeAuth,
+  nonAccountantGuard,
+  writePermissionGuard,
+  updatePilatesForm,
+);
 
 export default assessmentRouter;

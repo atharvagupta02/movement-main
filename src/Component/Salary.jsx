@@ -29,6 +29,7 @@ import { exportToExcel } from "../utils/exportToExcel";
 import { FaWhatsapp } from "react-icons/fa";
 import { fetchReport, MONTHS, YEARS, formatINR } from "../utils/reportFetch";
 import { canEdit, canFeedData } from "../utils/roleCheck";
+import DateRangeFilter from "./reports/DateRangeFilter";
 
 /* ------------------------------------------------------------------ */
 /* Design tokens (shared look with the Rent page)                      */
@@ -335,19 +336,17 @@ const SalarySlipDocument = ({ employee }) => {
         <Text>Gross salary</Text>
         <Text style={slipStyles.value}>{rs(gross)}</Text>
       </View>
-      <View style={slipStyles.tableRow}>
-        <View>
-          <Text>Less: deductions</Text>
-          {deduction > 0 && employee.deductionReason ? (
-            <Text style={slipStyles.rowNote}>{employee.deductionReason}</Text>
-          ) : null}
+      {deduction > 0 && (
+        <View style={slipStyles.tableRow}>
+          <View>
+            <Text>Less: deductions</Text>
+            {employee.deductionReason ? (
+              <Text style={slipStyles.rowNote}>{employee.deductionReason}</Text>
+            ) : null}
+          </View>
+          <Text style={slipStyles.deductionValue}>- {rs(deduction)}</Text>
         </View>
-        <Text
-          style={deduction > 0 ? slipStyles.deductionValue : slipStyles.value}
-        >
-          {deduction > 0 ? `- ${rs(deduction)}` : rs(0)}
-        </Text>
-      </View>
+      )}
 
       <View style={slipStyles.net}>
         <Text style={slipStyles.netLabel}>Net salary payable</Text>
@@ -578,6 +577,8 @@ const Salary = () => {
 
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const [rawSalaryData, setSalaryData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -598,6 +599,9 @@ const Salary = () => {
   const [quickDate, setQuickDate] = useState("");
 
   const [allEmployeeData, setAllEmployeeData] = useState([]);
+  const [employeeDirectoryLoading, setEmployeeDirectoryLoading] =
+    useState(false);
+  const [employeeDirectoryError, setEmployeeDirectoryError] = useState("");
 
   // Every view (sheet, totals, role breakdown, export, slips) reads this one.
   const salaryData = useMemo(
@@ -690,8 +694,10 @@ const Salary = () => {
     setError(null);
     try {
       const data = await fetchReport("salary", {
-        month: selectedMonth,
-        year: selectedYear,
+        month: dateFrom || dateTo ? "" : selectedMonth,
+        year: dateFrom || dateTo ? "" : selectedYear,
+        dateFrom,
+        dateTo,
       });
       setSalaryData(data);
     } catch (err) {
@@ -701,36 +707,78 @@ const Salary = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear, dateFrom, dateTo]);
 
   const fetchAllEmployees = async () => {
+    setEmployeeDirectoryLoading(true);
+    setEmployeeDirectoryError("");
+
+    const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
+      /\/+$/,
+      "",
+    );
+    const token =
+      localStorage.getItem("webapptoken") ||
+      localStorage.getItem("token") ||
+      "";
+    const headers = {
+      "Content-Type": "application/json",
+      token,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    // Prefer the report-safe directory. Fall back to the existing employee
+    // directory for deployments where the report endpoint is not deployed yet.
+    const endpoints = [
+      `${backendUrl}/api/employee/getEmployeesForReports`,
+      `${backendUrl}/api/employee/getAllEmployee`,
+    ];
+
+    let lastError = "Employee list could not be loaded.";
+
     try {
-      const backendUrl = (import.meta.env.VITE_BACKEND_URL || "").replace(
-        /\/+$/,
-        "",
-      );
-      const token =
-        localStorage.getItem("webapptoken") ||
-        localStorage.getItem("token") ||
-        "";
-      const response = await fetch(
-        `${backendUrl}/api/employee/getAllEmployee`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            token: token,
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        },
-      );
+      for (const endpoint of endpoints) {
+        try {
+          const response = await fetch(endpoint, { headers });
+          const result = await response.json().catch(() => ({}));
 
-      const result = await response.json();
+          if (!response.ok) {
+            lastError =
+              result?.message ||
+              `Employee request failed (${response.status}).`;
+            continue;
+          }
 
-      if (result.success && result.employees.length > 0) {
-        setAllEmployeeData(result?.employees);
+          const rows = Array.isArray(result?.employees) ? result.employees : [];
+
+          if (!rows.length) {
+            lastError = "No employee records were returned by the server.";
+            continue;
+          }
+
+          const safeRows = rows.map((employee) => ({
+            _id: employee._id,
+            personalDetails: {
+              fullName: employee?.personalDetails?.fullName || "",
+              employeeId: employee?.personalDetails?.employeeId || "",
+              employeePost: employee?.personalDetails?.employeePost || "",
+              employeeType: employee?.personalDetails?.employeeType || "",
+            },
+          }));
+
+          setAllEmployeeData(safeRows);
+          setEmployeeDirectoryError("");
+          return;
+        } catch (requestError) {
+          lastError = requestError?.message || lastError;
+        }
       }
-    } catch (error) {
-      console.error("Error fetching employee data:", error);
+
+      setAllEmployeeData([]);
+      setEmployeeDirectoryError(lastError);
+      console.error("Employee directory could not be loaded:", lastError);
+    } finally {
+      setEmployeeDirectoryLoading(false);
     }
   };
 
@@ -1138,6 +1186,25 @@ const Salary = () => {
           ))}
         </select>
       </div>
+
+      <DateRangeFilter
+        fromDate={dateFrom}
+        toDate={dateTo}
+        onFromDate={(value) => {
+          setDateFrom(value);
+          setSelectedMonth("");
+          setSelectedYear("");
+        }}
+        onToDate={(value) => {
+          setDateTo(value);
+          setSelectedMonth("");
+          setSelectedYear("");
+        }}
+        onClear={() => {
+          setDateFrom("");
+          setDateTo("");
+        }}
+      />
 
       {selectedYear && !selectedMonth && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm">
@@ -1589,8 +1656,11 @@ const Salary = () => {
 
                               {options.length === 0 && (
                                 <p className="px-3 py-3 text-sm text-slate-500">
-                                  No employee found. You can keep typing to add
-                                  a new name.
+                                  {employeeDirectoryLoading
+                                    ? "Loading employee list..."
+                                    : employeeDirectoryError
+                                      ? employeeDirectoryError
+                                      : "No matching employee found. You can keep typing to add a new name."}
                                 </p>
                               )}
                             </div>
@@ -1881,6 +1951,9 @@ const Salary = () => {
             const entryPaid = entryEmployees.filter((e) => e.paid).length;
             const entryGross = sum(entryEmployees, grossOf);
             const entryDeduction = sum(entryEmployees, deductionOf);
+            const showDeductionColumn = entryEmployees.some(
+              (employee) => deductionOf(employee) > 0,
+            );
             const entryNet = sum(entryEmployees, netSalaryOf);
             return (
               <Panel
@@ -1905,7 +1978,9 @@ const Salary = () => {
                         <th className="px-6 py-3">Employee</th>
                         <th className="px-6 py-3">Pay month</th>
                         <th className="px-6 py-3 text-right">Gross</th>
-                        <th className="px-6 py-3 text-right">Deduction</th>
+                        {showDeductionColumn && (
+                          <th className="px-6 py-3 text-right">Deduction</th>
+                        )}
                         <th className="px-6 py-3 text-right">Net pay</th>
                         <th className="px-6 py-3">Status</th>
                         <th className="px-6 py-3">Payment</th>
@@ -1966,25 +2041,27 @@ const Salary = () => {
                               <td className="whitespace-nowrap px-6 py-4 text-right tabular-nums text-slate-700">
                                 ₹{formatINR(grossOf(emp))}
                               </td>
-                              <td className="whitespace-nowrap px-6 py-4 text-right">
-                                {deduction > 0 ? (
-                                  <div>
-                                    <p className="font-medium tabular-nums text-rose-600">
-                                      -₹{formatINR(deduction)}
-                                    </p>
-                                    {emp.deductionReason && (
-                                      <p
-                                        className="max-w-[10rem] truncate text-xs text-slate-500"
-                                        title={emp.deductionReason}
-                                      >
-                                        {emp.deductionReason}
+                              {showDeductionColumn && (
+                                <td className="whitespace-nowrap px-6 py-4 text-right">
+                                  {deduction > 0 ? (
+                                    <div>
+                                      <p className="font-medium tabular-nums text-rose-600">
+                                        -₹{formatINR(deduction)}
                                       </p>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <span className="text-slate-300">-</span>
-                                )}
-                              </td>
+                                      {emp.deductionReason && (
+                                        <p
+                                          className="max-w-[10rem] truncate text-xs text-slate-500"
+                                          title={emp.deductionReason}
+                                        >
+                                          {emp.deductionReason}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-slate-300">-</span>
+                                  )}
+                                </td>
+                              )}
                               <td className="whitespace-nowrap px-6 py-4 text-right font-semibold tabular-nums text-slate-900">
                                 ₹{formatINR(netSalaryOf(emp))}
                               </td>
@@ -2068,7 +2145,10 @@ const Salary = () => {
 
                             {isEditing && (
                               <tr className="bg-slate-50/70">
-                                <td colSpan={8} className="px-6 pb-5 pt-1">
+                                <td
+                                  colSpan={showDeductionColumn ? 8 : 7}
+                                  className="px-6 pb-5 pt-1"
+                                >
                                   <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 lg:flex-row lg:flex-wrap lg:items-end">
                                     <div className="lg:w-40">
                                       <Label htmlFor={`edit-status-${emp._id}`}>
@@ -2246,11 +2326,11 @@ const Salary = () => {
                         <td className="px-6 py-3.5 text-right font-medium tabular-nums text-slate-700">
                           ₹{formatINR(entryGross)}
                         </td>
-                        <td className="px-6 py-3.5 text-right font-medium tabular-nums text-rose-600">
-                          {entryDeduction > 0
-                            ? `-₹${formatINR(entryDeduction)}`
-                            : "-"}
-                        </td>
+                        {showDeductionColumn && (
+                          <td className="px-6 py-3.5 text-right font-medium tabular-nums text-rose-600">
+                            -₹{formatINR(entryDeduction)}
+                          </td>
+                        )}
                         <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-slate-900">
                           ₹{formatINR(entryNet)}
                         </td>

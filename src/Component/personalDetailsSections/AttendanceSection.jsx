@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import PdfAttendanceContent from "../pdf/PdfAttendanceContent";
+import { getUserRole, ROLES, canFeedData } from "../../utils/roleCheck";
 
 const AttendanceSection = ({
   attendance = [],
@@ -8,6 +9,9 @@ const AttendanceSection = ({
   billing = [],
 }) => {
   const currentDate = new Date().toISOString().split("T")[0];
+  const currentRole = getUserRole();
+  const canMarkPatientAttendance =
+    canFeedData() && currentRole !== ROLES.ACCOUNTANT;
 
   // --- Billing summary (counter model: days billed lives on the bills) ---
   const totalPresent = attendance.filter((a) => a?.status === "Present").length;
@@ -161,39 +165,43 @@ const AttendanceSection = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2 mb-4">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="border px-3 py-2 rounded text-sm "
-        />
+        {canMarkPatientAttendance && (
+          <>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="border px-3 py-2 rounded text-sm "
+            />
 
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="border px-3 py-2 rounded text-sm "
-        >
-          <option value="Present">Present</option>
-          <option value="Absent">Absent</option>
-        </select>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="border px-3 py-2 rounded text-sm "
+            >
+              <option value="Present">Present</option>
+              <option value="Absent">Absent</option>
+            </select>
 
-        <select
-          value={visitType}
-          onChange={(e) => setVisitType(e.target.value)}
-          aria-label="Clinic or home care"
-          className="border px-3 py-2 rounded text-sm "
-        >
-          <option value="Clinic">Clinic</option>
-          <option value="Home Care">Home Care</option>
-        </select>
+            <select
+              value={visitType}
+              onChange={(e) => setVisitType(e.target.value)}
+              aria-label="Clinic or home care"
+              className="border px-3 py-2 rounded text-sm "
+            >
+              <option value="Clinic">Clinic</option>
+              <option value="Home Care">Home Care</option>
+            </select>
 
-        <button
-          disabled={loading}
-          onClick={handleSubmit}
-          className="px-4 py-2 text-sm border rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 w-full lg:w-auto"
-        >
-          {loading ? "Saving..." : "Add"}
-        </button>
+            <button
+              disabled={loading}
+              onClick={handleSubmit}
+              className="px-4 py-2 text-sm border rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 w-full lg:w-auto"
+            >
+              {loading ? "Saving..." : "Add"}
+            </button>
+          </>
+        )}
 
         <PDFDownloadLink
           document={

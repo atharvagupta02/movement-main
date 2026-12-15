@@ -3,6 +3,7 @@
 
 // import BillReview from "./BillReview";
 // import BillPdf from "../Component/pdf/BillPdf";
+import { canDelete } from "../utils/roleCheck";
 // import { PDFDownloadLink } from "@react-pdf/renderer";
 
 // const CreateBill = () => {
@@ -609,6 +610,7 @@ const CreateBill = () => {
   const previousBill = location?.state?.previousBills || [];
   const editBill = location?.state?.editBill;
   const isEditMode = Boolean(editBill?._id);
+  const userCanDeleteBill = canDelete();
   const sortedBills = [...previousBill].sort(
     (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
   );
@@ -1640,19 +1642,21 @@ Thank you for choosing Movement Rehab.
                     </button>
                   )}
                 </PDFDownloadLink>
-                <button
-                  type="button"
-                  onClick={handleDeleteBill}
-                  disabled={deleteBillLoading || createBillLoading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Trash2 size={18} />
-                  {deleteBillLoading
-                    ? "Deleting Invoice..."
-                    : isEditMode
-                      ? "Delete Invoice"
-                      : "Discard Bill"}
-                </button>
+                {(!isEditMode || userCanDeleteBill) && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteBill}
+                    disabled={deleteBillLoading || createBillLoading}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 size={18} />
+                    {deleteBillLoading
+                      ? "Deleting Invoice..."
+                      : isEditMode
+                        ? "Delete Invoice"
+                        : "Discard Bill"}
+                  </button>
+                )}
                 <button
                   onClick={handleSubmit}
                   disabled={createBillLoading}

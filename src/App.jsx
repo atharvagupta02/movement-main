@@ -13,7 +13,11 @@ import ProtectedRoute from "./routers/ProtectedRoute.jsx";
 import ProtectedRouteAdmin from "./routers/ProtectedRouteAdmin.jsx";
 import ProtectedRouteSuperAdmin from "./routers/ProtectedRouteSuperAdmin.jsx";
 import ProtectedRouteReferral from "./routers/ProtectedRouteReferral.jsx";
-import { getUserRole } from "./utils/roleCheck.js";
+import {
+  getUserRole,
+  canFeedData,
+  getStoredEmployee,
+} from "./utils/roleCheck.js";
 
 import AuthPage from "./pages/AuthPage";
 import Navbar from "./Component/navbar.jsx";
@@ -47,6 +51,17 @@ import RecycleBin from "./Component/RecycleBin.jsx";
 import Referalsystem from "./Component/Referalsystem.jsx";
 
 import Accountsection from "./Component/Accountsection.jsx";
+// Co-Founder has read-only access. Keep read/report pages available,
+// but prevent opening data-entry pages directly by URL.
+function WriteAccessRoute({ children }) {
+  const employee = getStoredEmployee();
+  return canFeedData(employee) ? (
+    children
+  ) : (
+    <Navigate to="/allEnquiry" replace />
+  );
+}
+
 // ======================================================
 // GLOBAL BACK BUTTON
 // ======================================================
@@ -153,7 +168,9 @@ function App() {
           path="/Enquiry"
           element={
             <ProtectedRoute>
-              <Enquiry />
+              <WriteAccessRoute>
+                <Enquiry />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -163,7 +180,9 @@ function App() {
           path="/Newbill"
           element={
             <ProtectedRoute>
-              <Newbill />
+              <WriteAccessRoute>
+                <Newbill />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -172,7 +191,9 @@ function App() {
           path="/createBill"
           element={
             <ProtectedRoute>
-              <CreateBill />
+              <WriteAccessRoute>
+                <CreateBill />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -215,7 +236,9 @@ function App() {
           path="/assessment"
           element={
             <ProtectedRoute>
-              <Assessment />
+              <WriteAccessRoute>
+                <Assessment />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -224,7 +247,9 @@ function App() {
           path="/musculoskeletal"
           element={
             <ProtectedRoute>
-              <Musculoskeletal />
+              <WriteAccessRoute>
+                <Musculoskeletal />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -233,7 +258,9 @@ function App() {
           path="/obesity"
           element={
             <ProtectedRoute>
-              <Obesity />
+              <WriteAccessRoute>
+                <Obesity />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -242,7 +269,9 @@ function App() {
           path="/pilates"
           element={
             <ProtectedRoute>
-              <Pilates />
+              <WriteAccessRoute>
+                <Pilates />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />
@@ -252,7 +281,9 @@ function App() {
           path="/treatmentPlan"
           element={
             <ProtectedRoute>
-              <TreatmentPlan />
+              <WriteAccessRoute>
+                <TreatmentPlan />
+              </WriteAccessRoute>
             </ProtectedRoute>
           }
         />

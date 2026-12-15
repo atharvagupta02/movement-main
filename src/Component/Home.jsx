@@ -50,12 +50,32 @@ const normalizeEnquiry = (r, i) => ({
 
 // The list endpoint is paged, so walk the pages and stop at the last one.
 const loadEnquiries = async () => {
-  const all = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const r = await getJson(`${API.enquiries}?page=${page}&limit=${PAGE_SIZE}`);
-    all.push(...(r.enquiries || []));
-    if (!r.pagination?.hasNextPage) break;
+  const firstPage = await getJson(`${API.enquiries}?page=1&limit=${PAGE_SIZE}`);
+  const firstRows = firstPage.enquiries || [];
+  const totalPages = Math.min(
+    Math.max(Number(firstPage.pagination?.totalPages) || 1, 1),
+    MAX_PAGES,
+  );
+
+  const all = [...firstRows];
+
+  // Fetch remaining pages in small parallel batches. The old loop waited for
+  // every page sequentially, which made the dashboard slow with large enquiry
+  // collections.
+  const batchSize = 6;
+  for (let startPage = 2; startPage <= totalPages; startPage += batchSize) {
+    const pageNumbers = Array.from(
+      { length: Math.min(batchSize, totalPages - startPage + 1) },
+      (_, index) => startPage + index,
+    );
+    const pageResults = await Promise.all(
+      pageNumbers.map((page) =>
+        getJson(`${API.enquiries}?page=${page}&limit=${PAGE_SIZE}`),
+      ),
+    );
+    pageResults.forEach((result) => all.push(...(result.enquiries || [])));
   }
+
   return all.map(normalizeEnquiry);
 };
 

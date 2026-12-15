@@ -13,10 +13,12 @@ const readJson = async (res) => {
   });
 };
 
-const buildQuery = ({ month, year } = {}) => {
+const buildQuery = ({ month, year, dateFrom, dateTo } = {}) => {
   const params = new URLSearchParams();
   if (month) params.set("month", month);
   if (year) params.set("year", year);
+  if (dateFrom) params.set("dateFrom", dateFrom);
+  if (dateTo) params.set("dateTo", dateTo);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 };
@@ -41,7 +43,8 @@ export const fetchReport = async (type, period) => {
     headers: getAuthHeaders(),
   });
   const json = await readJson(res);
-  if (!res.ok || !json.success) throw new Error(json?.message || `Request failed (${res.status})`);
+  if (!res.ok || !json.success)
+    throw new Error(json?.message || `Request failed (${res.status})`);
   return Array.isArray(json.data) ? json.data : [];
 };
 
@@ -51,7 +54,8 @@ export const fetchSummary = async (period) => {
     headers: getAuthHeaders(),
   });
   const json = await readJson(res);
-  if (!res.ok || !json.success) throw new Error(json?.message || "Failed to load summary");
+  if (!res.ok || !json.success)
+    throw new Error(json?.message || "Failed to load summary");
   return json.data;
 };
 

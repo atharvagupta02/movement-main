@@ -3260,12 +3260,14 @@ const AllEnquiry = () => {
             {downloadingPdf ? "Preparing..." : "PDF"}
           </button>
 
-          <Link
-            to="/enquiry"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0B4BAA] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#0B4BAA]/30 transition hover:bg-[#093d8c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB] focus-visible:ring-offset-2"
-          >
-            <Icon d={ICONS.plus} className="h-4 w-4" /> New Enquiry
-          </Link>
+          {canConvertRec && (
+            <Link
+              to="/enquiry"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0B4BAA] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#0B4BAA]/30 transition hover:bg-[#093d8c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C2CB] focus-visible:ring-offset-2"
+            >
+              <Icon d={ICONS.plus} className="h-4 w-4" /> New Enquiry
+            </Link>
+          )}
         </div>
       </div>
 
@@ -3585,19 +3587,21 @@ const AllEnquiry = () => {
                     </td>
 
                     <td className="whitespace-nowrap px-3 py-3.5 text-right">
-                      {entry?.enquiryStatus === "lead" && !isStaff && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedEnquiry(entry);
-                            setShowConvertToPatientForm(true);
-                          }}
-                          className="mr-2 inline-flex items-center gap-1 rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                        >
-                          Convert to Patient
-                        </button>
-                      )}
+                      {entry?.enquiryStatus === "lead" &&
+                        !isStaff &&
+                        canConvertRec && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedEnquiry(entry);
+                              setShowConvertToPatientForm(true);
+                            }}
+                            className="mr-2 inline-flex items-center gap-1 rounded-lg border border-emerald-600 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                          >
+                            Convert to Patient
+                          </button>
+                        )}
 
                       <Icon
                         d={ICONS.chevron}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AssessmentDetailsModal from "../showAssesmentDetails/AssessmentDetailsModal";
+import { getUserRole, ROLES, canFeedData } from "../../utils/roleCheck";
 
 const Icon = ({ d, className = "h-5 w-5" }) => (
   <svg
@@ -70,6 +71,8 @@ const formatDateTime = (date) => {
 
 const AssessmentSection = ({ assessment, patientDetail }) => {
   const navigate = useNavigate();
+  const currentRole = getUserRole();
+  const canCreateAssessment = canFeedData() && currentRole !== ROLES.ACCOUNTANT;
 
   const [activeTab, setActiveTab] = useState("Neurological");
   const [activeRecords, setActiveRecords] = useState([]);
@@ -132,40 +135,42 @@ const AssessmentSection = ({ assessment, patientDetail }) => {
           </span>
         </div>
 
-        <div className="mt-6">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-            New assessment
-          </p>
+        {canCreateAssessment && (
+          <div className="mt-6">
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+              New assessment
+            </p>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {assessmentItems.map((item) => (
-              <button
-                key={item.name}
-                type="button"
-                onClick={() => goTo(item.path)}
-                className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-[#4fbfc7] hover:bg-[#4fbfc7]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4fbfc7]"
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#2150a8] shadow-sm ring-1 ring-slate-200 transition group-hover:bg-[#2150a8] group-hover:text-white group-hover:ring-[#2150a8]">
-                  <Icon d={item.icon} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-[#0f1b3d]">
-                    {item.name}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {assessmentItems.map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => goTo(item.path)}
+                  className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-[#4fbfc7] hover:bg-[#4fbfc7]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4fbfc7]"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#2150a8] shadow-sm ring-1 ring-slate-200 transition group-hover:bg-[#2150a8] group-hover:text-white group-hover:ring-[#2150a8]">
+                    <Icon d={item.icon} />
                   </span>
-                  <span className="text-xs text-slate-500">
-                    Start a new record
-                  </span>
-                </span>
 
-                <Icon
-                  d={ICONS.plus}
-                  className="h-4 w-4 text-slate-400 transition group-hover:text-[#2150a8]"
-                />
-              </button>
-            ))}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#0f1b3d]">
+                      {item.name}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Start a new record
+                    </span>
+                  </span>
+
+                  <Icon
+                    d={ICONS.plus}
+                    className="h-4 w-4 text-slate-400 transition group-hover:text-[#2150a8]"
+                  />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-8 flex gap-6 overflow-x-auto border-b border-slate-200">
           {assessmentItems.map((item) => {
@@ -214,14 +219,16 @@ const AssessmentSection = ({ assessment, patientDetail }) => {
                 Select an option above to start tracking progress.
               </p>
 
-              <button
-                type="button"
-                onClick={() => goTo(activeItem.path)}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1b3f8f] to-[#2a62b8] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4fbfc7] focus-visible:ring-offset-2"
-              >
-                <Icon d={ICONS.plus} className="h-4 w-4" />
-                {activeTab}
-              </button>
+              {canCreateAssessment && (
+                <button
+                  type="button"
+                  onClick={() => goTo(activeItem.path)}
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1b3f8f] to-[#2a62b8] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4fbfc7] focus-visible:ring-offset-2"
+                >
+                  <Icon d={ICONS.plus} className="h-4 w-4" />
+                  {activeTab}
+                </button>
+              )}
             </div>
           ) : (
             <ul className="space-y-2.5">

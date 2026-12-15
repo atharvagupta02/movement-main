@@ -3,7 +3,7 @@
 // import TotalReportPdf from "../Component/pdf/TotalReportPdf.jsx";
 // import { exportToExcel } from "../utils/exportToExcel";
 // import { fetchSummary, MONTHS, YEARS, formatINR } from "../utils/reportFetch";
-
+import DateRangeFilter from "./reports/DateRangeFilter";
 // const Total = () => {
 //   const [data, setData] = useState(null);
 //   const [loading, setLoading] = useState(true);
@@ -36,7 +36,7 @@
 //     return () => {
 //       active = false;
 //     };
-//   }, [selectedMonth, selectedYear]);
+//   }, [selectedMonth, selectedYear, dateFrom, dateTo]);
 
 //   const periodLabel = () => {
 //     const m = selectedMonth
@@ -724,6 +724,8 @@ const Total = () => {
   const [error, setError] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -732,8 +734,10 @@ const Total = () => {
       setError("");
       try {
         const summary = await fetchSummary({
-          month: selectedMonth,
-          year: selectedYear,
+          month: dateFrom || dateTo ? "" : selectedMonth,
+          year: dateFrom || dateTo ? "" : selectedYear,
+          dateFrom,
+          dateTo,
         });
         if (active) setData(summary);
       } catch (err) {
@@ -750,9 +754,12 @@ const Total = () => {
     return () => {
       active = false;
     };
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear, dateFrom, dateTo]);
 
   const periodLabel = () => {
+    if (dateFrom || dateTo) {
+      return `Custom dates: ${dateFrom || "Beginning"} to ${dateTo || "Today"}`;
+    }
     const m = selectedMonth
       ? MONTHS.find((x) => String(x.value) === String(selectedMonth))?.label
       : "";
@@ -808,6 +815,11 @@ const Total = () => {
     : [];
 
   const trend = data?.trend || [];
+  const trendLabel = (item) => item?.label || monthShort(item?.month);
+  const trendTitle =
+    data?.period?.dateFrom || data?.period?.dateTo
+      ? `Monthly trend, ${data.period.dateFrom || "Beginning"} to ${data.period.dateTo || "Today"}`
+      : `Monthly trend, ${data?.trendYear}`;
   const trendMax = Math.max(
     1,
     ...trend.map((t) => Math.max(t.received || 0, t.spent || 0)),
@@ -910,6 +922,25 @@ const Total = () => {
           </button>
         )}
       </div>
+
+      <DateRangeFilter
+        fromDate={dateFrom}
+        toDate={dateTo}
+        onFromDate={(value) => {
+          setDateFrom(value);
+          setSelectedMonth("");
+          setSelectedYear("");
+        }}
+        onToDate={(value) => {
+          setDateTo(value);
+          setSelectedMonth("");
+          setSelectedYear("");
+        }}
+        onClear={() => {
+          setDateFrom("");
+          setDateTo("");
+        }}
+      />
 
       {/* ================= STATES ================= */}
       {loading && <Skeleton />}
@@ -1196,13 +1227,13 @@ const Total = () => {
 
           {/* ----- Trend ----- */}
           <Panel
-            title={`Monthly trend, ${data.trendYear}`}
+            title={trendTitle}
             description={
               bestMonth && (bestMonth.net || 0) > 0
-                ? `Best month: ${monthShort(bestMonth.month)} with a net of ${money(
+                ? `Best month: ${trendLabel(bestMonth)} with a net of ${money(
                     bestMonth.net,
                   )}.`
-                : "Received and spent for each month of the year."
+                : "Received and spent for the selected reporting period."
             }
             aside={
               <div className="flex items-center gap-4 text-xs text-slate-500">
@@ -1227,8 +1258,8 @@ const Total = () => {
                   <div className="flex h-56 items-end gap-2 border-b border-slate-200">
                     {trend.map((t) => (
                       <div
-                        key={t.month}
-                        title={`${monthShort(t.month)}: received ₹${formatINR(
+                        key={`${t.year || data.trendYear}-${t.month}`}
+                        title={`${trendLabel(t)}: received ₹${formatINR(
                           t.received || 0,
                         )}, spent ₹${formatINR(t.spent || 0)}, net ${money(t.net || 0)}`}
                         className="flex h-full flex-1 items-end justify-center gap-1"
@@ -1253,9 +1284,12 @@ const Total = () => {
 
                   <div className="mt-2 flex gap-2">
                     {trend.map((t) => (
-                      <div key={t.month} className="flex-1 text-center">
+                      <div
+                        key={`${t.year || data.trendYear}-${t.month}`}
+                        className="flex-1 text-center"
+                      >
                         <p className="text-xs font-medium text-slate-600">
-                          {monthShort(t.month)}
+                          {trendLabel(t)}
                         </p>
                         <p
                           className={`mt-0.5 text-[11px] font-semibold tabular-nums ${

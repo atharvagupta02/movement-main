@@ -51,6 +51,27 @@ const getAllEmployee = async (req, res) => {
   }
 };
 
+// Read-only employee directory for report pages (e.g. salary PDF labels).
+// Exposes only display fields required by reports, never credentials or private profile data.
+const getEmployeesForReports = async (req, res) => {
+  try {
+    const employees = await Employee.find()
+      .select(
+        "personalDetails.fullName personalDetails.employeeId personalDetails.employeePost personalDetails.employeeType",
+      )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({ success: true, employees });
+  } catch (error) {
+    console.error("getEmployeesForReports error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch employee directory for reports",
+    });
+  }
+};
+
 const updateAttendance = async (req, res) => {
   const { empId, date, status } = req.body;
   const month = date.slice(0, 7);
@@ -217,7 +238,8 @@ const createEmployee = async (req, res) => {
       });
     }
     if (error.name === "ValidationError") {
-      const firstMsg = Object.values(error.errors || {})[0]?.message || error.message;
+      const firstMsg =
+        Object.values(error.errors || {})[0]?.message || error.message;
       return res.status(400).json({
         success: false,
         message: firstMsg || "Validation error",
@@ -239,7 +261,7 @@ const getEmployeeById = async (req, res) => {
             req.caller ||
               (await Employee.findById(req.id)
                 .select("personalDetails.email personalDetails.employeePost")
-                .lean())
+                .lean()),
           );
 
     const query = Employee.findById(req.params.id)
@@ -251,9 +273,13 @@ const getEmployeeById = async (req, res) => {
       .lean();
 
     if (isAdmin) {
-      query.select("+personalDetails.encryptedPassword +personalDetails.password");
+      query.select(
+        "+personalDetails.encryptedPassword +personalDetails.password",
+      );
     } else {
-      query.select("-personalDetails.password -personalDetails.encryptedPassword -totp.secret -totp.lastCounter");
+      query.select(
+        "-personalDetails.password -personalDetails.encryptedPassword -totp.secret -totp.lastCounter",
+      );
     }
 
     const employee = await query;
@@ -267,8 +293,13 @@ const getEmployeeById = async (req, res) => {
     const empObj = { ...employee };
     if (isAdmin) {
       if (empObj.personalDetails?.encryptedPassword) {
-        empObj.personalDetails.password = decryptPassword(empObj.personalDetails.encryptedPassword);
-      } else if (empObj.personalDetails?.password && !/^\$2[aby]\$/.test(empObj.personalDetails.password)) {
+        empObj.personalDetails.password = decryptPassword(
+          empObj.personalDetails.encryptedPassword,
+        );
+      } else if (
+        empObj.personalDetails?.password &&
+        !/^\$2[aby]\$/.test(empObj.personalDetails.password)
+      ) {
         // Plaintext fallback
       } else {
         empObj.personalDetails.password = "";
@@ -333,7 +364,9 @@ const updateEmployee = async (req, res) => {
         });
       }
       const newEmail = email.trim().toLowerCase();
-      const currentEmail = employeeExist.personalDetails?.email?.trim().toLowerCase();
+      const currentEmail = employeeExist.personalDetails?.email
+        ?.trim()
+        .toLowerCase();
       if (newEmail !== currentEmail) {
         const existing = await Employee.findOne({
           "personalDetails.email": newEmail,
@@ -358,25 +391,31 @@ const updateEmployee = async (req, res) => {
       ? encryptPassword(password)
       : employeeExist.personalDetails?.encryptedPassword;
 
-    const employee = await Employee.findByIdAndUpdate(req.params.id, {
-      personalDetails: {
-        employeeId,
-        fullName,
-        qualification,
-        registrationNo,
-        experience,
-        contactNumber,
-        email: email ? email.trim().toLowerCase() : employeeExist.personalDetails?.email,
-        password: nextPassword,
-        encryptedPassword: nextEncryptedPassword,
-        workingBranch,
-        status,
-        employeeType,
-        employeePost,
-        joiningDate,
-        exitDate,
+    const employee = await Employee.findByIdAndUpdate(
+      req.params.id,
+      {
+        personalDetails: {
+          employeeId,
+          fullName,
+          qualification,
+          registrationNo,
+          experience,
+          contactNumber,
+          email: email
+            ? email.trim().toLowerCase()
+            : employeeExist.personalDetails?.email,
+          password: nextPassword,
+          encryptedPassword: nextEncryptedPassword,
+          workingBranch,
+          status,
+          employeeType,
+          employeePost,
+          joiningDate,
+          exitDate,
+        },
       },
-    }, { new: true });
+      { new: true },
+    );
     res.status(200).json({
       success: true,
       message: "Employee updated successfully",
@@ -401,7 +440,11 @@ const deleteEmployeeById = async (req, res) => {
       });
     }
 
-    await archiveForRecycleBin({ label: `Employee: ${employee.personalDetails.fullName}`, records: [{ model: Employee, document: employee }], deletedBy: req.id });
+    await archiveForRecycleBin({
+      label: `Employee: ${employee.personalDetails.fullName}`,
+      records: [{ model: Employee, document: employee }],
+      deletedBy: req.id,
+    });
     await Employee.findByIdAndDelete(req.params.id);
     res.status(200).json({
       success: true,
@@ -454,7 +497,11 @@ const loginEmployee = async (req, res) => {
         // row with pre-existing invalid data could never log in again.
         await Employee.updateOne(
           { _id: employee._id },
-          { $set: { "personalDetails.password": await bcrypt.hash(password, 10) } },
+          {
+            $set: {
+              "personalDetails.password": await bcrypt.hash(password, 10),
+            },
+          },
         );
         console.warn(
           `Upgraded plaintext password to bcrypt for ${employee.personalDetails.employeeId}`,
@@ -584,7 +631,8 @@ const forgotPassword = async (req, res) => {
     if (emailResult.simulated) {
       return res.status(200).json({
         success: true,
-        message: "Email SMTP credentials are not configured in backend/.env yet. Please configure EMAIL_USER and EMAIL_PASS to receive live emails in your Gmail inbox.",
+        message:
+          "Email SMTP credentials are not configured in backend/.env yet. Please configure EMAIL_USER and EMAIL_PASS to receive live emails in your Gmail inbox.",
         simulated: true,
         devOtp: otp,
       });
@@ -702,13 +750,15 @@ const resetPassword = async (req, res) => {
           "personalDetails.password": hashedPassword,
           "personalDetails.encryptedPassword": encryptedPassword,
         },
-      }
+      },
     );
 
     // Clear OTP after successful reset
     await Otp.deleteMany({ email: cleanEmail });
 
-    console.log(`[ResetPassword] Password successfully updated for ${cleanEmail}`);
+    console.log(
+      `[ResetPassword] Password successfully updated for ${cleanEmail}`,
+    );
 
     return res.status(200).json({
       success: true,
@@ -724,6 +774,7 @@ const resetPassword = async (req, res) => {
 };
 
 export {
+  getEmployeesForReports,
   createEmployee,
   addEmployee,
   getAllEmployee,

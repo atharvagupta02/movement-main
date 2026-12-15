@@ -18,7 +18,7 @@ import TreatmentSection from "./personalDetailsSections/TreatmentSection";
 import AttendanceSection from "./personalDetailsSections/AttendanceSection";
 import BillSection from "./personalDetailsSections/BillSection";
 
-import { getUserRole, ROLES } from "../utils/roleCheck";
+import { getUserRole, ROLES, canFeedData } from "../utils/roleCheck";
 
 // ==========================================
 // TERMS & CONDITIONS
@@ -400,6 +400,8 @@ const PatientDetails = () => {
 
   const canChangeDoctor =
     currentRole === ROLES.SUPERADMIN || currentRole === ROLES.FOUNDER;
+  const canWritePatientData =
+    canFeedData(currentEmployee) && currentRole !== ROLES.ACCOUNTANT;
 
   const getToken = () =>
     localStorage.getItem("token") || localStorage.getItem("webapptoken") || "";
@@ -773,11 +775,12 @@ const PatientDetails = () => {
         </div>
 
         {/* SUGGESTION INPUT */}
-        <textarea
-          value={suggestionText}
-          onChange={(e) => setSuggestionText(e.target.value)}
-          rows={7}
-          placeholder={`Enter doctor's suggestions here...
+        {canWritePatientData && (
+          <textarea
+            value={suggestionText}
+            onChange={(e) => setSuggestionText(e.target.value)}
+            rows={7}
+            placeholder={`Enter doctor's suggestions here...
 
 
 
@@ -789,8 +792,9 @@ Example:
 
 Additional Instructions:
 Please bring all previous reports during the next visit.`}
-          className="w-full rounded-lg border border-gray-300 p-3 text-sm outline-none transition focus:border-[#003A80] focus:ring-1 focus:ring-[#003A80]"
-        />
+            className="w-full rounded-lg border border-gray-300 p-3 text-sm outline-none transition focus:border-[#003A80] focus:ring-1 focus:ring-[#003A80]"
+          />
+        )}
 
         {patientDetail?.doctorSuggestions?.length > 0 && (
           <div className="mt-6">
@@ -830,13 +834,15 @@ Please bring all previous reports during the next visit.`}
                     >
                       Print
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setSuggestionText(suggestion.text || "")}
-                      className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-100"
-                    >
-                      Load into editor
-                    </button>
+                    {canWritePatientData && (
+                      <button
+                        type="button"
+                        onClick={() => setSuggestionText(suggestion.text || "")}
+                        className="rounded-md border border-gray-300 px-3 py-1.5 text-xs text-gray-600 transition hover:bg-gray-100"
+                      >
+                        Load into editor
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -846,14 +852,16 @@ Please bring all previous reports during the next visit.`}
 
         {/* ACTION BUTTONS */}
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={saveDoctorSuggestion}
-            disabled={!suggestionText.trim() || savingSuggestion}
-            className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {savingSuggestion ? "Saving..." : "Save Suggestion"}
-          </button>
+          {canWritePatientData && (
+            <button
+              type="button"
+              onClick={saveDoctorSuggestion}
+              disabled={!suggestionText.trim() || savingSuggestion}
+              className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {savingSuggestion ? "Saving..." : "Save Suggestion"}
+            </button>
+          )}
 
           <button
             type="button"
@@ -873,13 +881,15 @@ Please bring all previous reports during the next visit.`}
             Print Suggestion PDF
           </button>
 
-          <button
-            type="button"
-            onClick={() => setSuggestionText("")}
-            className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-600 transition hover:bg-gray-50"
-          >
-            Clear
-          </button>
+          {canWritePatientData && (
+            <button
+              type="button"
+              onClick={() => setSuggestionText("")}
+              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-600 transition hover:bg-gray-50"
+            >
+              Clear
+            </button>
+          )}
         </div>
       </div>
 

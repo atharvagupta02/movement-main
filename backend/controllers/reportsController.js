@@ -9,6 +9,8 @@ import {
   toNum,
   matchesPeriod,
   matchesPeriodString,
+  matchesDateRange,
+  matchesMonthStringDateRange,
 } from "../utils/reportFilters.js";
 
 // Effective purchase date for an inventory item. Older records (created before
@@ -162,9 +164,14 @@ const getBill = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let bills = await billModel.find().sort({ date: -1, createdAt: -1 });
-    if (month || year) {
+    if (hasCustomRange) {
+      bills = bills.filter((b) => matchesDateRange(b.date, dateFrom, dateTo));
+    } else if (month || year) {
       bills = bills.filter((b) => matchesPeriod(b.date, month, year));
     }
 
@@ -347,9 +354,16 @@ const getExpenses = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let expenses = await expensesModel.find().sort({ date: -1, createdAt: -1 });
-    if (month || year) {
+    if (hasCustomRange) {
+      expenses = expenses.filter((e) =>
+        matchesDateRange(e.date, dateFrom, dateTo),
+      );
+    } else if (month || year) {
       expenses = expenses.filter((e) => matchesPeriod(e.date, month, year));
     }
 
@@ -393,16 +407,21 @@ const getInventory = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let inventory = await inventoryModel.find().sort({ createdAt: -1 });
-    if (month || year) {
+    if (hasCustomRange || month || year) {
       // Inventory has no top-level date — filter by each item's purchase date
       // and recompute the doc total from only the matching items.
       inventory = inventory
         .map((doc) => {
           const o = doc.toObject();
           const items = (o.items || []).filter((it) =>
-            matchesPeriod(itemDate(it, o), month, year),
+            hasCustomRange
+              ? matchesDateRange(itemDate(it, o), dateFrom, dateTo)
+              : matchesPeriod(itemDate(it, o), month, year),
           );
           const total = items.reduce(
             (s, it) => s + (it.quantity || 1) * (it.unitPrice || 0),
@@ -573,9 +592,16 @@ const getRent = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let rents = await rentModel.find().sort({ dueDate: -1, createdAt: -1 });
-    if (month || year) {
+    if (hasCustomRange) {
+      rents = rents.filter((r) =>
+        matchesDateRange(r.dueDate, dateFrom, dateTo),
+      );
+    } else if (month || year) {
       rents = rents.filter((r) => matchesPeriod(r.dueDate, month, year));
     }
 
@@ -594,6 +620,7 @@ const getRent = async (req, res) => {
   }
 };
 
+// Legacy implementation retained for reference:
 // const updateRentStatus = async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -634,6 +661,30 @@ const getRent = async (req, res) => {
 //     });
 //   }
 // };
+
+const deleteRent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const rent = await rentModel.findById(id);
+    if (!rent)
+      return res
+        .status(404)
+        .json({ success: false, message: "Rent record not found" });
+    await rentModel.findByIdAndDelete(id);
+    return res
+      .status(200)
+      .json({ success: true, message: "Rent record deleted successfully" });
+  } catch (error) {
+    console.error("Delete rent error:", error);
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Failed to delete rent record",
+        error: error.message,
+      });
+  }
+};
 
 const updateRentStatus = async (req, res) => {
   try {
@@ -702,16 +753,21 @@ const getSalary = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let salaries = await salaryModel.find().sort({ createdAt: -1 });
-    if (month || year) {
+    if (hasCustomRange || month || year) {
       // Each employee row carries its own "YYYY-MM" pay month — keep only the
       // matching rows and recompute the entry's totalSalary from them.
       salaries = salaries
         .map((doc) => {
           const o = doc.toObject();
           const employees = (o.employees || []).filter((e) =>
-            matchesPeriodString(e.month, month, year),
+            hasCustomRange
+              ? matchesMonthStringDateRange(e.month, dateFrom, dateTo)
+              : matchesPeriodString(e.month, month, year),
           );
           const totalSalary = employees.reduce(
             (s, e) => s + (e.salary || 0),
@@ -792,7 +848,18 @@ const getSummary = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
     const hasPeriod = Boolean(month || year);
+    const inRange = (value) =>
+      hasCustomRange
+        ? matchesDateRange(value, dateFrom, dateTo)
+        : !hasPeriod || matchesPeriod(value, month, year);
+    const salaryMonthInRange = (value) =>
+      hasCustomRange
+        ? matchesMonthStringDateRange(value, dateFrom, dateTo)
+        : !hasPeriod || matchesPeriodString(value, month, year);
 
     const [bills, expensesDocs, inventoryDocs, rentDocs, salaryDocs] =
       await Promise.all([
@@ -817,9 +884,7 @@ const getSummary = async (req, res) => {
       return Math.max(0, base - refunded);
     };
 
-    const periodBills = hasPeriod
-      ? bills.filter((b) => matchesPeriod(b.date, month, year))
-      : bills;
+    const periodBills = bills.filter((b) => inRange(b.date));
     const billed = periodBills.reduce((s, b) => s + (b.total || 0), 0);
     const received = periodBills.reduce((s, b) => s + receivedOfBill(b), 0);
     const pending = billed - received;
@@ -831,12 +896,12 @@ const getSummary = async (req, res) => {
     );
 
     const expenses = expensesDocs
-      .filter((e) => !hasPeriod || matchesPeriod(e.date, month, year))
+      .filter((e) => inRange(e.date))
       .reduce((s, e) => s + (e.total || 0), 0);
 
     const inventory = inventoryDocs.reduce((s, doc) => {
-      const items = (doc.items || []).filter(
-        (it) => !hasPeriod || matchesPeriod(itemDate(it, doc), month, year),
+      const items = (doc.items || []).filter((it) =>
+        inRange(itemDate(it, doc)),
       );
       return (
         s +
@@ -845,12 +910,12 @@ const getSummary = async (req, res) => {
     }, 0);
 
     const rent = rentDocs
-      .filter((r) => !hasPeriod || matchesPeriod(r.dueDate, month, year))
+      .filter((r) => inRange(r.dueDate))
       .reduce((s, r) => s + (r.amount || 0), 0);
 
     const salary = salaryDocs.reduce((s, doc) => {
-      const emps = (doc.employees || []).filter(
-        (e) => !hasPeriod || matchesPeriodString(e.month, month, year),
+      const emps = (doc.employees || []).filter((e) =>
+        salaryMonthInRange(e.month),
       );
       return s + emps.reduce((a, e) => a + (e.salary || 0), 0);
     }, 0);
@@ -858,47 +923,125 @@ const getSummary = async (req, res) => {
     const totalOutgoing = expenses + inventory + rent + salary;
     const netBalance = received - totalOutgoing;
 
-    // Month-by-month trend for the selected year (or current year) to power a
-    // simple bar chart on the dashboard.
-    const trendYear = year || new Date().getUTCFullYear();
-    const trend = Array.from({ length: 12 }, (_, i) => {
-      const m = i + 1;
+    // Monthly trend follows the selected year, or the exact custom date range.
+    const trendYear = hasCustomRange
+      ? null
+      : year || new Date().getUTCFullYear();
+    const buildTrendMonth = (y, m) => {
       const rcv = bills.reduce(
-        (s, b) =>
-          matchesPeriod(b.date, m, trendYear) ? s + receivedOfBill(b) : s,
+        (sum, bill) =>
+          matchesPeriod(bill.date, m, y) && inRange(bill.date)
+            ? sum + receivedOfBill(bill)
+            : sum,
         0,
       );
       const exp = expensesDocs
-        .filter((e) => matchesPeriod(e.date, m, trendYear))
-        .reduce((a, e) => a + (e.total || 0), 0);
+        .filter((item) => matchesPeriod(item.date, m, y) && inRange(item.date))
+        .reduce((sum, item) => sum + (item.total || 0), 0);
       const inv = inventoryDocs.reduce(
-        (a, doc) =>
-          a +
+        (sum, doc) =>
+          sum +
           (doc.items || [])
-            .filter((it) => matchesPeriod(itemDate(it, doc), m, trendYear))
-            .reduce((x, it) => x + (it.quantity || 1) * (it.unitPrice || 0), 0),
+            .filter(
+              (item) =>
+                matchesPeriod(itemDate(item, doc), m, y) &&
+                inRange(itemDate(item, doc)),
+            )
+            .reduce(
+              (itemSum, item) =>
+                itemSum + (item.quantity || 1) * (item.unitPrice || 0),
+              0,
+            ),
         0,
       );
       const rnt = rentDocs
-        .filter((r) => matchesPeriod(r.dueDate, m, trendYear))
-        .reduce((a, r) => a + (r.amount || 0), 0);
+        .filter(
+          (item) => matchesPeriod(item.dueDate, m, y) && inRange(item.dueDate),
+        )
+        .reduce((sum, item) => sum + (item.amount || 0), 0);
       const sal = salaryDocs.reduce(
-        (a, doc) =>
-          a +
+        (sum, doc) =>
+          sum +
           (doc.employees || [])
-            .filter((e) => matchesPeriodString(e.month, m, trendYear))
-            .reduce((x, e) => x + (e.salary || 0), 0),
+            .filter(
+              (item) =>
+                matchesPeriodString(item.month, m, y) &&
+                salaryMonthInRange(item.month),
+            )
+            .reduce((itemSum, item) => itemSum + (item.salary || 0), 0),
         0,
       );
       const spent = exp + inv + rnt + sal;
-      return { month: m, received: rcv, spent, net: rcv - spent };
-    });
+      const label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(
+        "en-IN",
+        {
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        },
+      );
+      return {
+        month: m,
+        year: y,
+        label,
+        received: rcv,
+        spent,
+        net: rcv - spent,
+      };
+    };
+
+    let trend;
+    if (hasCustomRange) {
+      const existingDateValues = [
+        ...bills.map((item) => item.date),
+        ...expensesDocs.map((item) => item.date),
+        ...rentDocs.map((item) => item.dueDate),
+        ...inventoryDocs.flatMap((doc) =>
+          (doc.items || []).map((item) => itemDate(item, doc)),
+        ),
+        ...salaryDocs.flatMap((doc) =>
+          (doc.employees || []).map((item) =>
+            /^\d{4}-\d{2}$/.test(item.month || "") ? `${item.month}-01` : "",
+          ),
+        ),
+      ]
+        .map((value) => {
+          const date = new Date(value);
+          return Number.isNaN(date.getTime())
+            ? ""
+            : date.toISOString().slice(0, 10);
+        })
+        .filter(Boolean)
+        .sort();
+      const firstDate = dateFrom || existingDateValues[0] || dateTo;
+      const lastDate = dateTo || new Date().toISOString().slice(0, 10);
+      const start = new Date(`${firstDate.slice(0, 7)}-01T00:00:00.000Z`);
+      const end = new Date(`${lastDate.slice(0, 7)}-01T00:00:00.000Z`);
+      trend = [];
+      if (
+        !Number.isNaN(start.getTime()) &&
+        !Number.isNaN(end.getTime()) &&
+        start <= end
+      ) {
+        const cursor = new Date(start);
+        while (cursor <= end && trend.length < 60) {
+          trend.push(
+            buildTrendMonth(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1),
+          );
+          cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        }
+      }
+    } else {
+      trend = Array.from({ length: 12 }, (_, index) =>
+        buildTrendMonth(trendYear, index + 1),
+      );
+    }
 
     res.status(200).json({
       success: true,
       message: "Summary computed successfully",
       data: {
-        period: { month, year },
+        period: { month, year, dateFrom, dateTo },
         income: { billed, received, pending, wallet, refunds },
         outgoing: { expenses, inventory, rent, salary },
         totalOutgoing,
@@ -1136,6 +1279,9 @@ const getRefunds = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     const query = {
       $or: [
@@ -1149,7 +1295,11 @@ const getRefunds = async (req, res) => {
       .find(query)
       .sort({ refundDate: -1, updatedAt: -1 });
 
-    if (month || year) {
+    if (hasCustomRange) {
+      refundedBills = refundedBills.filter((b) =>
+        matchesDateRange(b.refundDate || b.date, dateFrom, dateTo),
+      );
+    } else if (month || year) {
       refundedBills = refundedBills.filter((b) =>
         matchesPeriod(b.refundDate || b.date, month, year),
       );
@@ -1179,13 +1329,20 @@ const getInvestments = async (req, res) => {
   try {
     const month = toNum(req.query.month);
     const year = toNum(req.query.year);
+    const dateFrom = req.query.dateFrom || "";
+    const dateTo = req.query.dateTo || "";
+    const hasCustomRange = Boolean(dateFrom || dateTo);
 
     let investments = await Investment.find().sort({
       investmentDate: -1,
       createdAt: -1,
     });
 
-    if (month || year) {
+    if (hasCustomRange) {
+      investments = investments.filter((i) =>
+        matchesDateRange(i.investmentDate, dateFrom, dateTo),
+      );
+    } else if (month || year) {
       investments = investments.filter((i) =>
         matchesPeriod(i.investmentDate, month, year),
       );
@@ -1333,6 +1490,7 @@ export {
   createRent,
   getRent,
   updateRentStatus,
+  deleteRent,
   createSalary,
   getSalary,
   updateSalaryPaidStatus,

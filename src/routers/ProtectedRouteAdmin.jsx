@@ -7,7 +7,7 @@ const ProtectedRouteAdmin = ({ children }) => {
   const employee = JSON.parse(localStorage.getItem("loginEmployeeData"));
   const location = useLocation();
 
-  if (!isEmployeeAdmin(employee)) {
+  if (!isEmployeeAdmin(employee) && !isAccountant(employee)) {
     return <Navigate to="/" replace />;
   }
 

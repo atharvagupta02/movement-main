@@ -57,6 +57,8 @@ export default function AttendancePage() {
   const currentRole = getUserRole(getStoredEmployee());
   const canManageAttendanceQr =
     currentRole === ROLES.SUPERADMIN || currentRole === ROLES.FOUNDER;
+  const canMarkAttendance =
+    currentRole !== ROLES.COFOUNDER && currentRole !== ROLES.ACCOUNTANT;
   const fixedAttendanceUrl = useMemo(() => {
     const configuredUrl = import.meta.env.VITE_ATTENDANCE_QR_URL?.trim();
     return configuredUrl || `${window.location.origin}/daily-attendance`;
@@ -68,6 +70,8 @@ export default function AttendancePage() {
   const [patientMonthly, setPatientMonthly] = useState([]);
   const [date, setDate] = useState(todayIso());
   const [month, setMonth] = useState(todayIso().slice(0, 7));
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [roster, setRoster] = useState([]);
   const [monthly, setMonthly] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -85,16 +89,28 @@ export default function AttendancePage() {
         setLoading(true);
         setError("");
       }
+      if (mode === "custom" && (!dateFrom || !dateTo)) {
+        setLoading(false);
+        setError(
+          "Select both From and To dates to view a custom attendance report.",
+        );
+        return;
+      }
+
       const url =
         tab === "staff"
           ? mode === "day"
             ? `${API}/api/attendance/day?date=${date}`
-            : `${API}/api/attendance/month?month=${month}`
+            : mode === "custom"
+              ? `${API}/api/attendance/range?from=${dateFrom}&to=${dateTo}`
+              : `${API}/api/attendance/month?month=${month}`
           : mode === "day"
             ? `${API}/api/attendance/patients/day?date=${date}`
             : mode === "month"
               ? `${API}/api/attendance/patients/month?month=${month}`
-              : `${API}/api/attendance/patients/year?year=${year}`;
+              : mode === "custom"
+                ? `${API}/api/attendance/patients/range?from=${dateFrom}&to=${dateTo}`
+                : `${API}/api/attendance/patients/year?year=${year}`;
 
       try {
         const res = await fetch(url, { headers: authHeaders() });
@@ -138,7 +154,7 @@ export default function AttendancePage() {
         if (!silent) setLoading(false);
       }
     },
-    [tab, mode, date, month, year],
+    [tab, mode, date, month, year, dateFrom, dateTo],
   );
 
   useEffect(() => {
@@ -309,14 +325,7 @@ export default function AttendancePage() {
         : patientMonthly;
 
   // Patient tab displays only patients with Present attendance in the selected period.
-  const visibleRows =
-    tab === "patient"
-      ? rows.filter((patient) =>
-          mode === "day"
-            ? patient.status === "Present"
-            : (patient.present || 0) > 0,
-        )
-      : rows;
+  const visibleRows = rows;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -372,16 +381,22 @@ export default function AttendancePage() {
 
   /* ---------- export ---------- */
 
+  const rangeLabel =
+    dateFrom && dateTo ? `${dateFrom}-to-${dateTo}` : "custom-range";
   const fileName =
     tab === "patient"
       ? mode === "day"
         ? `Patient-Attendance-${date}.pdf`
         : mode === "month"
           ? `Patient-Attendance-${month}.pdf`
-          : `Patient-Attendance-${year}.pdf`
+          : mode === "custom"
+            ? `Patient-Attendance-${rangeLabel}.pdf`
+            : `Patient-Attendance-${year}.pdf`
       : mode === "day"
         ? `Staff-Attendance-${date}.pdf`
-        : `Staff-Attendance-${month}.pdf`;
+        : mode === "custom"
+          ? `Staff-Attendance-${rangeLabel}.pdf`
+          : `Staff-Attendance-${month}.pdf`;
 
   // The text that lands in the WhatsApp chat. The PDF carries the detail; this
   // is the at-a-glance summary that shows in the chat list itself.
@@ -408,14 +423,22 @@ export default function AttendancePage() {
         `• ${s.name}: ${s.present} present, ${s.absent} absent, ${s.leave} leave${s.late ? `, ${s.late} late` : ""}`,
     );
     return `${head}\n\n${lines.join("\n")}`;
-  }, [mode, date, month, filtered]);
+  }, [mode, date, month, dateFrom, dateTo, filtered]);
 
   const buildPdf = () => {
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.text("Movement Rehab - Staff Attendance", 14, 18);
     doc.setFontSize(10);
-    doc.text(mode === "day" ? prettyDate(date) : prettyMonth(month), 14, 26);
+    doc.text(
+      mode === "day"
+        ? prettyDate(date)
+        : mode === "custom"
+          ? `${prettyDate(dateFrom)} to ${prettyDate(dateTo)}`
+          : prettyMonth(month),
+      14,
+      26,
+    );
 
     let y = 38;
     doc.setFontSize(9);
@@ -574,7 +597,9 @@ export default function AttendancePage() {
         ? prettyDate(date)
         : reportMode === "month"
           ? prettyMonth(month)
-          : `Year ${year}`;
+          : reportMode === "custom"
+            ? `${prettyDate(dateFrom)} to ${prettyDate(dateTo)}`
+            : `Year ${year}`;
     doc.text(period, 14, 26);
 
     const present =
@@ -683,7 +708,13 @@ export default function AttendancePage() {
         y += 7;
       });
     const periodKey =
-      mode === "year" ? year : mode === "day" ? date.slice(0, 7) : month;
+      mode === "year"
+        ? year
+        : mode === "day"
+          ? date.slice(0, 7)
+          : mode === "custom"
+            ? rangeLabel
+            : month;
     doc.save(
       `Patient-${String(patient.name || "Report").replace(/[^a-z0-9]+/gi, "_")}-${periodKey}.pdf`,
     );
@@ -779,6 +810,7 @@ export default function AttendancePage() {
                 ["day", "Day"],
                 ["month", "Month"],
                 ...(tab === "patient" ? [["year", "Year"]] : []),
+                ["custom", "Custom"],
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -883,7 +915,7 @@ export default function AttendancePage() {
               onChange={(e) => setMonth(e.target.value)}
               className="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
             />
-          ) : (
+          ) : mode === "year" ? (
             <input
               type="number"
               min="2000"
@@ -892,6 +924,26 @@ export default function AttendancePage() {
               onChange={(e) => setYear(e.target.value)}
               className="w-28 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
             />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                aria-label="From date"
+                type="date"
+                value={dateFrom}
+                max={dateTo || todayIso()}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                aria-label="To date"
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                max={todayIso()}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
           )}
 
           <input
@@ -1098,9 +1150,28 @@ export default function AttendancePage() {
                             </td>
                           )}
                           <td className="px-4 py-3">
-                            <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                              Present
-                            </span>
+                            {canMarkAttendance && mode === "day" ? (
+                              <select
+                                value={row.status || ""}
+                                disabled={savingId === row.patientId}
+                                onChange={(e) =>
+                                  e.target.value &&
+                                  markPatient(row, e.target.value)
+                                }
+                                className={`rounded-lg border px-2.5 py-1.5 text-sm font-medium ${row.status ? STATUS_STYLES[row.status] : "border-slate-300 bg-white text-slate-500"}`}
+                              >
+                                <option value="">Not marked</option>
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                                <option value="Leave">Leave</option>
+                              </select>
+                            ) : (
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[row.status] || "bg-slate-50 text-slate-600 ring-slate-200"}`}
+                              >
+                                {row.status || "Not marked"}
+                              </span>
+                            )}
                           </td>
                         </>
                       ) : mode === "day" ? (
@@ -1145,7 +1216,7 @@ export default function AttendancePage() {
                                   </span>
                                 )}
                               </div>
-                            ) : (
+                            ) : canMarkAttendance ? (
                               <div className="flex items-center gap-2">
                                 <select
                                   value={row.status || ""}
@@ -1166,6 +1237,10 @@ export default function AttendancePage() {
                                   </span>
                                 )}
                               </div>
+                            ) : (
+                              <span className="text-sm text-slate-500">
+                                {row.status || "Not marked"}
+                              </span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-slate-600">

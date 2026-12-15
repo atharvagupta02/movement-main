@@ -209,13 +209,15 @@
 //     } finally {
 //       setLoading(false);
 //     }
-//   }, [selectedMonth, selectedYear]);
+//   }, [selectedMonth, selectedYear, dateFrom, dateTo]);
 
 //   useEffect(() => {
 //     fetchRentData();
 //   }, [fetchRentData]);
 
-//   // Only status filtering remains client-side; period filtering is server-side.
+//   const handleDeleteRent = async (item) => {
+
+// Only status filtering remains client-side; period filtering is server-side.
 //   const displayedData = selectedStatus
 //     ? rentData.filter((item) => item.status === selectedStatus)
 //     : rentData;
@@ -569,6 +571,10 @@
 //         </div>
 //       </div>
 
+//       <DateRangeFilter fromDate={dateFrom} toDate={dateTo} onFromDate={(value) => { setDateFrom(value); setSelectedMonth(""); setSelectedYear(""); }} onToDate={(value) => { setDateTo(value); setSelectedMonth(""); setSelectedYear(""); }} onClear={() => { setDateFrom(""); setDateTo(""); }} />
+
+//       <DateRangeFilter fromDate={dateFrom} toDate={dateTo} onFromDate={(value) => { setDateFrom(value); setSelectedMonth(""); setSelectedYear(""); }} onToDate={(value) => { setDateTo(value); setSelectedMonth(""); setSelectedYear(""); }} onClear={() => { setDateFrom(""); setDateTo(""); }} />
+//
 //       {/* ================= OVERVIEW (the one bold element) ================= */}
 //       <section
 //         aria-label="Rent overview"
@@ -628,7 +634,11 @@
 //       </section>
 
 //       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-//         {/* ================= LEFT: RECORDS + MONTH SUMMARY ================= */}
+//         <DateRangeFilter fromDate={dateFrom} toDate={dateTo} onFromDate={(value) => { setDateFrom(value); setSelectedMonth(""); setSelectedYear(""); }} onToDate={(value) => { setDateTo(value); setSelectedMonth(""); setSelectedYear(""); }} onClear={() => { setDateFrom(""); setDateTo(""); }} />
+
+{
+  /* ================= LEFT: RECORDS + MONTH SUMMARY ================= */
+}
 //         <div className="space-y-6 xl:col-span-2">
 //           <Panel
 //             title="Rent records"
@@ -876,7 +886,7 @@
 //                       <td className="whitespace-nowrap px-1 py-3.5 text-right text-xs font-semibold tabular-nums text-slate-900 sm:px-2 sm:text-sm">
 //                         ₹{formatINR(totalAmount)}
 //                       </td>
-//                       {userCanEdit && <td />}
+//                       {(userCanEdit || userCanDelete) && <td />}
 //                     </tr>
 //                   </tfoot>
 //                 )}
@@ -1115,6 +1125,7 @@ import { PDFDownloadLink } from "@react-pdf/renderer";
 import RentReportPdf from "../Component/pdf/RentReportPdf.jsx";
 import {
   MdEdit,
+  MdDelete,
   MdClose,
   MdCheck,
   MdFileDownload,
@@ -1124,7 +1135,8 @@ import {
 } from "react-icons/md";
 import { exportToExcel } from "../utils/exportToExcel";
 import { fetchReport, MONTHS, YEARS, formatINR } from "../utils/reportFetch";
-import { canEdit, canFeedData } from "../utils/roleCheck";
+import { canEdit, canFeedData, canDelete } from "../utils/roleCheck";
+import DateRangeFilter from "./reports/DateRangeFilter";
 
 /* ------------------------------------------------------------------ */
 /* Design tokens                                                       */
@@ -1271,6 +1283,7 @@ const TableMessage = ({ colSpan, children, tone = "text-slate-500" }) => (
 const Rent = () => {
   const userCanEdit = canEdit();
   const userCanFeed = canFeedData();
+  const userCanDelete = canDelete();
 
   const [propertyName, setPropertyName] = useState("");
   const [month, setMonth] = useState("");
@@ -1282,6 +1295,8 @@ const Rent = () => {
   const [paymentDate, setPaymentDate] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
 
   const [rentData, setRentData] = useState([]);
@@ -1307,8 +1322,10 @@ const Rent = () => {
     setError("");
     try {
       const data = await fetchReport("rent", {
-        month: selectedMonth,
-        year: selectedYear,
+        month: dateFrom || dateTo ? "" : selectedMonth,
+        year: dateFrom || dateTo ? "" : selectedYear,
+        dateFrom,
+        dateTo,
       });
       setRentData(data);
     } catch (err) {
@@ -1318,11 +1335,48 @@ const Rent = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear, dateFrom, dateTo]);
 
   useEffect(() => {
     fetchRentData();
   }, [fetchRentData]);
+
+  const handleDeleteRent = async (item) => {
+    if (!userCanDelete || !item?._id) return;
+    if (
+      !window.confirm(
+        `Delete rent record for ${item.propertyName || "this property"}?`,
+      )
+    )
+      return;
+    try {
+      const token =
+        localStorage.getItem("webapptoken") ||
+        localStorage.getItem("token") ||
+        "";
+      const response = await fetch(
+        `${import.meta.env.VITE_BACKEND_URL}/api/report/rent/${item._id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            token,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success)
+        throw new Error(result.message || "Could not delete rent record");
+      setToast({ type: "success", text: "Rent record deleted successfully" });
+      await fetchRentData();
+    } catch (error) {
+      setToast({
+        type: "error",
+        text: error.message || "Could not delete rent record",
+      });
+    }
+  };
 
   // Only status filtering remains client-side; period filtering is server-side.
   const displayedData = selectedStatus
@@ -1658,7 +1712,7 @@ const Rent = () => {
           })}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex min-w-0 flex-wrap items-end justify-end gap-2">
           <select
             aria-label="Filter by month"
             value={selectedMonth}
@@ -1686,6 +1740,25 @@ const Rent = () => {
               </option>
             ))}
           </select>
+          <DateRangeFilter
+            compact
+            fromDate={dateFrom}
+            toDate={dateTo}
+            onFromDate={(value) => {
+              setDateFrom(value);
+              setSelectedMonth("");
+              setSelectedYear("");
+            }}
+            onToDate={(value) => {
+              setDateTo(value);
+              setSelectedMonth("");
+              setSelectedYear("");
+            }}
+            onClear={() => {
+              setDateFrom("");
+              setDateTo("");
+            }}
+          />
         </div>
       </div>
 
@@ -1761,15 +1834,15 @@ const Rent = () => {
             <div className="w-full min-w-0">
               <table className="w-full table-fixed text-sm">
                 <colgroup>
-                  {userCanEdit ? (
+                  {userCanEdit || userCanDelete ? (
                     <>
-                      <col style={{ width: "22%" }} />
-                      <col style={{ width: "16%" }} />
+                      <col style={{ width: "19%" }} />
                       <col style={{ width: "14%" }} />
                       <col style={{ width: "13%" }} />
-                      <col style={{ width: "18%" }} />
                       <col style={{ width: "12%" }} />
-                      <col style={{ width: "5%" }} />
+                      <col style={{ width: "16%" }} />
+                      <col style={{ width: "16%" }} />
+                      <col style={{ width: "10%" }} />
                     </>
                   ) : (
                     <>
@@ -1792,7 +1865,7 @@ const Rent = () => {
                     <th className="px-2 py-3 text-right text-xs sm:px-3">
                       Amount
                     </th>
-                    {userCanEdit && (
+                    {(userCanEdit || userCanDelete) && (
                       <th className="px-1 py-3">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -1801,16 +1874,21 @@ const Rent = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading ? (
-                    <SkeletonRows rows={4} cols={userCanEdit ? 7 : 6} />
+                    <SkeletonRows
+                      rows={4}
+                      cols={userCanEdit || userCanDelete ? 7 : 6}
+                    />
                   ) : error ? (
                     <TableMessage
-                      colSpan={userCanEdit ? 7 : 6}
+                      colSpan={userCanEdit || userCanDelete ? 7 : 6}
                       tone="text-rose-600"
                     >
                       {error}
                     </TableMessage>
                   ) : displayedData.length === 0 ? (
-                    <TableMessage colSpan={userCanEdit ? 7 : 6}>
+                    <TableMessage
+                      colSpan={userCanEdit || userCanDelete ? 7 : 6}
+                    >
                       No rent records for this period. Add one using the form.
                     </TableMessage>
                   ) : (
@@ -1907,25 +1985,40 @@ const Rent = () => {
                             <td className="whitespace-nowrap px-1 py-4 text-right text-xs font-semibold tabular-nums text-slate-900 sm:px-2 sm:text-sm">
                               ₹{formatINR(item.amount)}
                             </td>
-                            {userCanEdit && (
-                              <td className="px-1 py-4 text-center">
-                                <button
-                                  aria-label={
-                                    isEditing
-                                      ? "Cancel editing"
-                                      : "Edit payment"
-                                  }
-                                  onClick={() =>
-                                    isEditing ? cancelEdit() : startEdit(item)
-                                  }
-                                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20"
-                                >
-                                  {isEditing ? (
-                                    <MdClose size={18} />
-                                  ) : (
-                                    <MdEdit size={18} />
+                            {(userCanEdit || userCanDelete) && (
+                              <td className="whitespace-nowrap px-1 py-4 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  {userCanEdit && (
+                                    <button
+                                      aria-label={
+                                        isEditing
+                                          ? "Cancel editing"
+                                          : "Edit payment"
+                                      }
+                                      onClick={() =>
+                                        isEditing
+                                          ? cancelEdit()
+                                          : startEdit(item)
+                                      }
+                                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                    >
+                                      {isEditing ? (
+                                        <MdClose size={18} />
+                                      ) : (
+                                        <MdEdit size={18} />
+                                      )}
+                                    </button>
                                   )}
-                                </button>
+                                  {userCanDelete && (
+                                    <button
+                                      aria-label="Delete rent record"
+                                      onClick={() => handleDeleteRent(item)}
+                                      className="rounded-lg p-1.5 text-rose-500 transition hover:bg-rose-50 hover:text-rose-700"
+                                    >
+                                      <MdDelete size={18} />
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             )}
                           </tr>

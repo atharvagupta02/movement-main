@@ -1,5 +1,6 @@
 import Attendance from "../models/attendanceModel.js";
 import Employee from "../models/employeeModels.js";
+import { getUserRole, ROLES } from "../utils/roleCheck.js";
 import { istDayRange } from "../utils/attendanceDay.js";
 import { publicRecord, punchRecord } from "../utils/punch.js";
 import { verifyEmployeeCode } from "./totpController.js";
@@ -67,6 +68,14 @@ export const verifyAttendanceQr = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "Your employee account is inactive.",
+      });
+    }
+
+    if ([ROLES.COFOUNDER, ROLES.ACCOUNTANT].includes(getUserRole(employee))) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "This account has read-only access and cannot mark staff attendance.",
       });
     }
 

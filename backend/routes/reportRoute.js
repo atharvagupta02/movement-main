@@ -27,6 +27,7 @@ import {
   deleteBill,
   getNextBillNumberHandler,
   updateRentStatus,
+  deleteRent,
   updateSalaryPaidStatus,
 } from "../controllers/reportsController.js";
 
@@ -36,6 +37,7 @@ import {
   writePermissionGuard,
   editPermissionGuard,
   deletePermissionGuard,
+  reportViewPermissionGuard,
 } from "../middleware/roleGuard.js";
 
 const reportRouter = express.Router();
@@ -49,7 +51,7 @@ reportRouter.post(
   writePermissionGuard,
   createBill,
 );
-reportRouter.get("/bill", employeeAuth, adminOnly, getBill);
+reportRouter.get("/bill", employeeAuth, reportViewPermissionGuard, getBill);
 reportRouter.put("/bill/:id", employeeAuth, writePermissionGuard, updateBill);
 reportRouter.put(
   "/updateBill/:id",
@@ -85,13 +87,38 @@ reportRouter.post(
   writePermissionGuard,
   processRefund,
 );
-reportRouter.get("/refunds", employeeAuth, adminOnly, getRefunds);
-reportRouter.get("/refund", employeeAuth, adminOnly, getRefunds);
-reportRouter.get("/bill/refunds", employeeAuth, adminOnly, getRefunds);
+reportRouter.get(
+  "/refunds",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getRefunds,
+);
+reportRouter.get(
+  "/refund",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getRefunds,
+);
+reportRouter.get(
+  "/bill/refunds",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getRefunds,
+);
 
 /* Investments */
-reportRouter.get("/investments", employeeAuth, adminOnly, getInvestments);
-reportRouter.get("/investment", employeeAuth, adminOnly, getInvestments);
+reportRouter.get(
+  "/investments",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getInvestments,
+);
+reportRouter.get(
+  "/investment",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getInvestments,
+);
 reportRouter.post(
   "/investments",
   employeeAuth,
@@ -143,7 +170,12 @@ reportRouter.post(
   writePermissionGuard,
   createExpenses,
 );
-reportRouter.get("/expenses", employeeAuth, adminOnly, getExpenses);
+reportRouter.get(
+  "/expenses",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getExpenses,
+);
 reportRouter.put(
   "/expenses/:id",
   employeeAuth,
@@ -181,7 +213,12 @@ reportRouter.post(
   writePermissionGuard,
   createInventory,
 );
-reportRouter.get("/inventory", employeeAuth, adminOnly, getInventory);
+reportRouter.get(
+  "/inventory",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getInventory,
+);
 reportRouter.put(
   "/inventory/:id",
   employeeAuth,
@@ -219,13 +256,20 @@ reportRouter.post(
   writePermissionGuard,
   createRent,
 );
-reportRouter.get("/rent", employeeAuth, adminOnly, getRent);
+reportRouter.get("/rent", employeeAuth, reportViewPermissionGuard, getRent);
 reportRouter.put(
   "/rent/:id",
   employeeAuth,
   adminOnly,
   writePermissionGuard,
   updateRentStatus,
+);
+reportRouter.delete(
+  "/rent/:id",
+  employeeAuth,
+  adminOnly,
+  deletePermissionGuard,
+  deleteRent,
 );
 
 /* Salary */
@@ -236,7 +280,7 @@ reportRouter.post(
   writePermissionGuard,
   createSalary,
 );
-reportRouter.get("/salary", employeeAuth, adminOnly, getSalary);
+reportRouter.get("/salary", employeeAuth, reportViewPermissionGuard, getSalary);
 reportRouter.put(
   "/salary/:entryId/:empId",
   employeeAuth,
@@ -246,6 +290,11 @@ reportRouter.put(
 );
 
 /* Summary */
-reportRouter.get("/summary", employeeAuth, getSummary);
+reportRouter.get(
+  "/summary",
+  employeeAuth,
+  reportViewPermissionGuard,
+  getSummary,
+);
 
 export default reportRouter;

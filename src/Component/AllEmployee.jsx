@@ -976,13 +976,15 @@ const AllEmployee = () => {
                   <StatusPill active={active} />
 
                   <div className="flex flex-wrap items-center gap-1">
-                    <button
-                      onClick={() => openAssignModal(entry)}
-                      disabled={!active}
-                      className="rounded-lg bg-[#0B4BAA] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#093d8c] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      Assign Patient
-                    </button>
+                    {canManagePatientAssignment && (
+                      <button
+                        onClick={() => openAssignModal(entry)}
+                        disabled={!active}
+                        className="rounded-lg bg-[#0B4BAA] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#093d8c] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Assign Patient
+                      </button>
+                    )}
 
                     <button
                       onClick={() => setCardEmp(entry)}
@@ -1087,13 +1089,15 @@ const AllEmployee = () => {
 
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openAssignModal(entry)}
-                          disabled={!isActive(entry)}
-                          className="rounded-lg bg-[#0B4BAA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#093d8c] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Assign Patient
-                        </button>
+                        {canManagePatientAssignment && (
+                          <button
+                            onClick={() => openAssignModal(entry)}
+                            disabled={!isActive(entry)}
+                            className="rounded-lg bg-[#0B4BAA] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#093d8c] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Assign Patient
+                          </button>
+                        )}
 
                         <Link
                           to={`/EmployeeDetails/${entry._id}`}

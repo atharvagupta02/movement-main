@@ -15,6 +15,7 @@ import AllBillPdf from "./pdf/AllBillPdf";
 import { exportToExcel } from "../utils/exportToExcel";
 import { fetchReport, MONTHS, YEARS, formatINR } from "../utils/reportFetch";
 import { canEdit, canDelete, canDownload } from "../utils/roleCheck";
+import DateRangeFilter from "./reports/DateRangeFilter";
 
 /*
   Bill report.
@@ -1057,6 +1058,8 @@ const Bill = () => {
   // Filters: month/year are server-side, the other four are client-side.
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [query, setQuery] = useState("");
   const [serviceTypeFilter, setServiceTypeFilter] = useState("All");
   const [paymentModeFilter, setPaymentModeFilter] = useState("All");
@@ -1095,8 +1098,10 @@ const Bill = () => {
       setError("");
       try {
         const data = await fetchReport("bill", {
-          month: selectedMonth,
-          year: selectedYear,
+          month: dateFrom || dateTo ? "" : selectedMonth,
+          year: dateFrom || dateTo ? "" : selectedYear,
+          dateFrom,
+          dateTo,
         });
         if (active) setBillData(data);
       } catch (err) {
@@ -1113,7 +1118,7 @@ const Bill = () => {
     return () => {
       active = false;
     };
-  }, [selectedMonth, selectedYear, reloadKey]);
+  }, [selectedMonth, selectedYear, dateFrom, dateTo, reloadKey]);
 
   // Back to page 1 whenever the result set changes
   useEffect(() => {
@@ -1121,6 +1126,8 @@ const Bill = () => {
   }, [
     selectedMonth,
     selectedYear,
+    dateFrom,
+    dateTo,
     serviceTypeFilter,
     paymentModeFilter,
     paymentStatusFilter,
@@ -1644,6 +1651,27 @@ const Bill = () => {
                 />
               </div>
             </div>
+          </div>
+
+          <div className="mt-4">
+            <DateRangeFilter
+              fromDate={dateFrom}
+              toDate={dateTo}
+              onFromDate={(value) => {
+                setDateFrom(value);
+                setSelectedMonth("");
+                setSelectedYear("");
+              }}
+              onToDate={(value) => {
+                setDateTo(value);
+                setSelectedMonth("");
+                setSelectedYear("");
+              }}
+              onClear={() => {
+                setDateFrom("");
+                setDateTo("");
+              }}
+            />
           </div>
 
           {/* Segments */}
